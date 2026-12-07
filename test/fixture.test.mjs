@@ -7,7 +7,7 @@ const example = JSON.parse(readFileSync(new URL("../fixtures/run.example.json", 
 
 test("example fixture is a valid sample run", () => {
   const run = parseRun(example);
-  assert.equal(run.partner, "Tidewater");
+  assert.equal(run.partner, "My privet yield");
   assert.equal(run.network, "sepolia");
   assert.equal(run.steps.length, 3);
   const decrypt = run.steps[2];

@@ -34,7 +34,7 @@ export const stepSchema = z
   });
 
 export const runSchema = z.object({
-  partner: z.literal("Tidewater"),
+  partner: z.literal("My privet yield"),
   network: z.literal("sepolia"),
   vaultId: z.string().min(1),
   steps: z.array(stepSchema).min(1),

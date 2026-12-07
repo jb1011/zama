@@ -11,7 +11,7 @@ const sampleAmount = "1";
 const decryptFacts = [
   "You decrypt your own amount, position, and balance after you sign a permit. A permit is your signature, and it lets the decryption service reveal that value to you.",
   "The Zama protocol decrypts one number for the batch, the sum, when the batch is dispatched. The contract checks the proof.",
-  "Tidewater never receives a key and cannot decrypt your amount.",
+  "My privet yield never receives a key and cannot decrypt your amount.",
   "The vault owner cannot decrypt your amount.",
 ];
 
@@ -24,12 +24,12 @@ export default function PreviewPage() {
     <main>
       <p className="banner">This layout is a sample, not a recorded run.</p>
       <p className="mark">Sepolia</p>
-      <h1>Tidewater</h1>
+      <h1>My privet yield</h1>
       <VaultList
         vaults={catalog.map((vault) => ({ id: vault.id, selected: vault.id === run.vaultId }))}
         facts={{
           publicFacts: [
-            "These names are public deployment ids. Tidewater has no deal with those firms.",
+            "These names are public deployment ids. My privet yield has no deal with those firms.",
             `The sample chooses ${run.vaultId}. That choice stays public.`,
           ],
           encryptedFacts: ["The amount you deposit is encrypted. This list does not show it."],

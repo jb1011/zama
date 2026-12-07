@@ -8,7 +8,7 @@ export default function DemoPage() {
     return (
       <main>
         <p className="mark">Sepolia</p>
-        <h1>Tidewater</h1>
+        <h1>My privet yield</h1>
         <p className="plain">The run is not recorded yet.</p>
         <p className="note">The sample fixture is not a recorded run, so this page will not show it.</p>
       </main>
@@ -19,7 +19,7 @@ export default function DemoPage() {
   return (
     <main>
       <p className="mark">Sepolia</p>
-      <h1>Tidewater</h1>
+      <h1>My privet yield</h1>
       <p className="plain">Recorded run for {run.vaultId}. Step by step replay comes later.</p>
     </main>
   );

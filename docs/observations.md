@@ -114,7 +114,7 @@ deposit<TGroup extends VaultGroup>(
 ): Promise<JoinOutcome>;
 ```
 
-`GroupJoinInput` adds `vaultId`. Tidewater calls the `Vault` overload only.
+`GroupJoinInput` adds `vaultId`. My privet yield calls the `Vault` overload only.
 
 The deposits guide describes `defineVault`, `defineVaultGroup`, `createVaultClient`, and `deposit`. Its sample uses a group. The same page also says a vault on its own is `vaults.deposit(ALPHA, { amount })`, with no `vaultId`. That sentence matches the `Vault` overload above.
 

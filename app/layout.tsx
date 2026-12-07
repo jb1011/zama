@@ -9,7 +9,7 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Tidewater",
+  title: "My privet yield",
   description: "Yield on USDC through Zama confidential vaults.",
 };
 

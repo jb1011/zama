@@ -62,7 +62,7 @@ export function PositionsPanel() {
         <div>
           <p className="mark">Sepolia</p>
           <h1>
-            <Link href="/">Tidewater</Link>
+            <Link href="/">My privet yield</Link>
           </h1>
         </div>
         <div className="header-actions">

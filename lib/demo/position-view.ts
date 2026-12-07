@@ -1,5 +1,5 @@
 export const positionNote =
-  "Only you can decrypt this position, after you sign a permit. Tidewater cannot decrypt it, and the vault owner cannot either.";
+  "Only you can decrypt this position, after you sign a permit. My privet yield cannot decrypt it, and the vault owner cannot either.";
 
 // Two decimal places is enough to read a share balance. The rest stays in the integer.
 export function formatPosition(amount: bigint, decimals: number): string {

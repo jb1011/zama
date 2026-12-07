@@ -70,7 +70,7 @@ export function DepositPanel() {
       <header className="top">
         <div>
           <p className="mark">Sepolia</p>
-          <h1>Tidewater</h1>
+          <h1>My privet yield</h1>
         </div>
         <div className="header-actions">
           <Link className="ghost" href="/positions">
@@ -125,7 +125,7 @@ export function DepositPanel() {
       <footer className="fine">
         <p>The amount is encrypted. One deposit calls all four vaults, and only the one you picked receives it. An observer cannot see which. Only you can decrypt your amount, after you sign a permit.</p>
         <p>Mint and shield are public. Doing them just before the deposit lets an observer bound the amount.</p>
-        <p>A batch settles about once an hour. Nothing here can speed that up. Testnet pays no yield. Tidewater has no deal with the firms named on these vaults.</p>
+        <p>A batch settles about once an hour. Nothing here can speed that up. Testnet pays no yield. My privet yield has no deal with the firms named on these vaults.</p>
       </footer>
     </section>
   );

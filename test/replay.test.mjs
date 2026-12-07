@@ -9,7 +9,7 @@ const HASH = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 function runWith(kinds) {
   return parseRun({
-    partner: "Tidewater",
+    partner: "My privet yield",
     network: "sepolia",
     vaultId: "bitwise-usdc-rwa-lending",
     steps: kinds.map((kind, index) => ({

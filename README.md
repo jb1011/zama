@@ -1,4 +1,4 @@
-# Tidewater
+# My privet yield
 
 A fictional yield aggregator. It lists Zama's public Sepolia USDC vaults. The user picks one and deposits. The amount is encrypted. The chosen vault is public.
 
@@ -12,7 +12,7 @@ Not recorded yet.
 
 ## Partner and adaptation
 
-Tidewater is a fictional yield aggregator. Its users would normally see vaults from several protocols. This build lists only Zama's public Sepolia USDC vaults, because that is the integration the session is about. A production aggregator would also list vaults from other protocols. Those rows are not here, so the demo never shows an invented yield.
+My privet yield is a fictional yield aggregator. Its users would normally see vaults from several protocols. This build lists only Zama's public Sepolia USDC vaults, because that is the integration the session is about. A production aggregator would also list vaults from other protocols. Those rows are not here, so the demo never shows an invented yield.
 
 The user picks one vault. One deposit encrypts the amount. The screen says the chosen vault is public.
 
