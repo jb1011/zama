@@ -123,6 +123,16 @@ export async function depositUsdc(account: Address, vault: CatalogVault, amount:
   return { hash, batchId: batch.batchId.toString() };
 }
 
+// Redeem spends shares. The output stays in the redeem batch until that batch settles and the user claims it.
+export async function redeemShares(account: Address, vault: CatalogVault, amount: bigint): Promise<{ hash: Hex; batchId: string }> {
+  const sdk = await getSigningSdk(account);
+  const outcome = await createVaultClient(sdk).redeem(vault, { amount });
+  const hash = outcome.txHashes[outcome.txHashes.length - 1];
+  const batch = outcome.batches[0];
+  if (!hash || !batch) throw new Error("The withdraw returned no transaction.");
+  return { hash, batchId: batch.batchId.toString() };
+}
+
 async function batchState(vaults: VaultClient, batch: OpenBatch): Promise<BatchState | null> {
   try {
     const detail = await vaults.readBatch(batch);

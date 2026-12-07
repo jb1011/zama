@@ -9,6 +9,7 @@ export function holdsDeposit(deposit: string | null): boolean {
 // Claim and quit come from the chain. A finalized batch can be claimed. A canceled batch can be quit.
 export function cardView(input: {
   claimed: boolean;
+  direction?: "deposit" | "redeem";
   state: string;
   actions: readonly string[];
   dispatchableAt: number;
@@ -19,7 +20,10 @@ export function cardView(input: {
       claim: false,
       quit: false,
       label: "Claimed",
-      line: "You claimed this batch. The shares are now in the vault.",
+      line:
+        input.direction === "redeem"
+          ? "You claimed this withdraw. Confidential USDC is back in your balance."
+          : "You claimed this batch. The shares are now in the vault.",
     };
   }
   const buttons = trackerButtons(input.state, input.actions);
@@ -32,6 +36,20 @@ function batchLabel(state: string): string {
   if (state === "finalized") return "Finalized";
   if (state === "canceled") return "Canceled";
   return "None";
+}
+
+// Current means a button can still be used, or the batch is still settling. Old means nothing on the card can be pressed.
+export function positionGroup(input: {
+  claim: boolean;
+  quit: boolean;
+  state: string;
+  shares: "na" | "wait" | "open" | "spent";
+}): "current" | "old" | "wait" {
+  if (input.claim || input.quit) return "current";
+  if (input.state === "pending" || input.state === "dispatched") return "current";
+  if (input.shares === "wait") return "wait";
+  if (input.shares === "open") return "current";
+  return "old";
 }
 
 export function trackerButtons(state: string, actions: readonly string[]): { claim: boolean; quit: boolean } {

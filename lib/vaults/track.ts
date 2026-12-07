@@ -11,41 +11,48 @@ const claimedEvent = parseAbiItem("event Claimed(uint256 indexed batchId, addres
 
 export type UserDeposit = {
   vaultId: string;
+  direction: "deposit" | "redeem";
   txHash: Hex;
   ref: BatchRef;
 };
 
+export function positionKey(deposit: UserDeposit): string {
+  return `${deposit.vaultId}:${deposit.direction}:${deposit.ref.batchId.toString()}`;
+}
+
 export async function findDeposits(account: Address): Promise<UserDeposit[]> {
   const client = publicClient();
   const head = await client.getBlockNumber();
-  // The log endpoint can lag the block number by a few blocks, and it drops older history.
-  const cushion = BigInt(5);
+  // The log endpoint drops older history. A fresh withdraw still has to be inside this window.
   const span = BigInt(10000);
-  const toBlock = head > cushion ? head - cushion : head;
-  const fromBlock = toBlock > span ? toBlock - span : BigInt(0);
+  const fromBlock = head > span ? head - span : BigInt(0);
   const found = await Promise.all(
-    catalog.map(async (vault) => {
-      const batcher = depositAddress(vault);
-      const logs = await client.getLogs({
-        address: batcher,
-        event: joinedEvent,
-        args: { account },
-        fromBlock,
-        toBlock,
-      });
-      return logs.flatMap((log) => {
-        const batchId = log.args.batchId;
-        const txHash = log.transactionHash;
-        if (batchId === undefined || txHash === null || log.blockNumber === null) return [];
-        const ref: BatchRef = { chainId: vault.chainId, batcher, batchId };
-        return [{ vaultId: vault.id, txHash, blockNumber: log.blockNumber, logIndex: log.logIndex ?? 0, ref }];
-      });
-    }),
+    catalog.flatMap((vault) =>
+      (["deposit", "redeem"] as const).map(async (direction) => {
+        const batcher = batcherAddress(vault, direction);
+        const logs = await logsUntilHead(client, {
+          address: batcher,
+          event: joinedEvent,
+          args: { account },
+          fromBlock,
+          head,
+        });
+        return logs.flatMap((log) => {
+          const batchId = log.args.batchId;
+          const txHash = log.transactionHash;
+          if (batchId === undefined || txHash === null || log.blockNumber === null) return [];
+          const ref: BatchRef = { chainId: vault.chainId, batcher, batchId };
+          return [{ vaultId: vault.id, direction, txHash, blockNumber: log.blockNumber, logIndex: log.logIndex ?? 0, ref }];
+        });
+      }),
+    ),
   );
   const logs = found.flat();
   logs.sort((a, b) => (a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1));
   const byBatch = new Map<string, UserDeposit>();
-  for (const log of logs) byBatch.set(`${log.vaultId}:${log.ref.batchId}`, { vaultId: log.vaultId, txHash: log.txHash, ref: log.ref });
+  for (const log of logs) {
+    byBatch.set(positionKey(log), { vaultId: log.vaultId, direction: log.direction, txHash: log.txHash, ref: log.ref });
+  }
   return [...byBatch.values()];
 }
 
@@ -54,7 +61,7 @@ export async function readOpenPositions(account: Address): Promise<{ deposit: Us
   const rows = await Promise.all(deposits.map(async (deposit) => ({ deposit, batch: await readUserBatch(account, deposit.ref) })));
   return rows
     .filter((row) => holdsDeposit(row.batch.deposit))
-    .map((row) => ({ ...row, claimTx: claims.get(`${row.deposit.vaultId}:${row.deposit.ref.batchId}`) ?? null }));
+    .map((row) => ({ ...row, claimTx: claims.get(positionKey(row.deposit)) ?? null }));
 }
 
 // A claim from this wallet means the deposit was taken. The slot keeps a new ciphertext, so the zero handle check still looks open.
@@ -64,22 +71,25 @@ export async function findUserClaims(account: Address): Promise<Map<string, Hex>
   const span = BigInt(10000);
   const fromBlock = head > span ? head - span : BigInt(0);
   const found = await Promise.all(
-    catalog.map(async (vault) => {
-      const batcher = depositAddress(vault);
-      const logs = await logsUntilHead(client, {
-        address: batcher,
-        event: claimedEvent,
-        args: { account },
-        fromBlock,
-        head,
-      });
-      return logs.flatMap((log) => {
-        const batchId = log.args.batchId;
-        const txHash = log.transactionHash;
-        if (batchId === undefined || txHash === null || log.blockNumber === null) return [];
-        return [{ vaultId: vault.id, batchId, txHash, blockNumber: log.blockNumber }];
-      });
-    }),
+    catalog.flatMap((vault) =>
+      (["deposit", "redeem"] as const).map(async (direction) => {
+        const batcher = batcherAddress(vault, direction);
+        const logs = await logsUntilHead(client, {
+          address: batcher,
+          event: claimedEvent,
+          args: { account },
+          fromBlock,
+          head,
+        });
+        return logs.flatMap((log) => {
+          const batchId = log.args.batchId;
+          const txHash = log.transactionHash;
+          if (batchId === undefined || txHash === null || log.blockNumber === null) return [];
+          const ref: BatchRef = { chainId: vault.chainId, batcher, batchId };
+          return [{ vaultId: vault.id, direction, txHash, blockNumber: log.blockNumber, ref }];
+        });
+      }),
+    ),
   );
   const logs = found.flat();
   logs.sort((a, b) => (a.blockNumber < b.blockNumber ? -1 : a.blockNumber > b.blockNumber ? 1 : 0));
@@ -88,7 +98,7 @@ export async function findUserClaims(account: Address): Promise<Map<string, Hex>
   logs.forEach((log, index) => {
     const sender = senders[index];
     if (!sender || sender.from.toLowerCase() !== account.toLowerCase()) return;
-    claims.set(`${log.vaultId}:${log.batchId}`, log.txHash);
+    claims.set(positionKey(log), log.txHash);
   });
   return claims;
 }
@@ -110,10 +120,10 @@ export async function quitTracked(account: Address, ref: BatchRef): Promise<Hex>
   return result.txHash;
 }
 
-function depositAddress(vault: (typeof catalog)[number]): Address {
-  const batcher = vault.batchers.deposit;
+function batcherAddress(vault: (typeof catalog)[number], direction: "deposit" | "redeem"): Address {
+  const batcher = vault.batchers[direction];
   // The catalog stores one address. The SDK type also allows a batcher history.
-  if (typeof batcher !== "string") throw new Error("Each catalog vault has one deposit batcher.");
+  if (typeof batcher !== "string") throw new Error("Each catalog vault has one deposit batcher and one redeem batcher.");
   return batcher;
 }
 
@@ -123,7 +133,7 @@ function publicClient() {
 
 async function logsUntilHead(
   client: ReturnType<typeof publicClient>,
-  query: { address: Address; event: typeof claimedEvent; args: { account: Address }; fromBlock: bigint; head: bigint },
+  query: { address: Address; event: typeof claimedEvent | typeof joinedEvent; args: { account: Address }; fromBlock: bigint; head: bigint },
 ) {
   const { head, ...args } = query;
   try {

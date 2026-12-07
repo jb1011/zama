@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import type { Batch } from "@zama-fhe/sdk/vaults";
-import { claimTracked, quitTracked, readOpenPositions, type UserDeposit } from "../lib/vaults/track";
+import { claimTracked, positionKey, quitTracked, readOpenPositions, type UserDeposit } from "../lib/vaults/track";
+
+export { positionKey };
 
 export type OpenPosition = {
   deposit: UserDeposit;
@@ -28,6 +30,7 @@ export function useBatchTracker(account: Address | null): {
   localClaims: Record<string, Hex>;
   claim: (position: OpenPosition) => Promise<void>;
   quit: (position: OpenPosition) => Promise<void>;
+  reload: () => void;
 } {
   const watchKey = account ?? "";
   const [seen, setSeen] = useState(watchKey);
@@ -106,9 +109,6 @@ export function useBatchTracker(account: Address | null): {
     localClaims,
     claim: (position) => run("claim", position),
     quit: (position) => run("quit", position),
+    reload: () => setGeneration((value) => value + 1),
   };
-}
-
-export function positionKey(deposit: UserDeposit): string {
-  return `${deposit.vaultId}:${deposit.ref.batchId}`;
 }

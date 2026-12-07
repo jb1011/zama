@@ -1,19 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { Address, Hex } from "viem";
+import { useCallback, useEffect, useState } from "react";
+import { parseUnits, type Address, type Hex } from "viem";
 import { positionKey, useBatchTracker, type OpenPosition } from "../hooks/useBatchTracker";
-import { usePosition } from "../hooks/usePosition";
+import { usePosition, type PositionState } from "../hooks/usePosition";
 import { formatPosition, positionNote } from "../lib/demo/position-view";
-import { cardView } from "../lib/demo/track-view";
-import { connectedAccount, connectWallet, watchAccounts } from "../lib/vaults/deposit";
+import { cardView, positionGroup } from "../lib/demo/track-view";
+import { catalog } from "../lib/vaults/catalog";
+import { connectedAccount, connectWallet, redeemShares, watchAccounts } from "../lib/vaults/deposit";
 
 export function PositionsPanel() {
   const [account, setAccount] = useState<Address | null>(null);
   const [busyConnect, setBusyConnect] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const track = useBatchTracker(account);
+  const [tab, setTab] = useState<"current" | "old">("current");
+  const [groups, setGroups] = useState<Record<string, "current" | "old" | "wait">>({});
+  const onGroup = useCallback((key: string, group: "current" | "old" | "wait") => {
+    setGroups((prev) => (prev[key] === group ? prev : { ...prev, [key]: group }));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +69,7 @@ export function PositionsPanel() {
           </button>
         </div>
       </header>
-      <p className="lead">Positions you still hold.</p>
+      <p className="lead">Your positions.</p>
       {connectError ? <p className="error">{connectError}</p> : null}
       {!account ? <p className="plain">Connect a wallet to see your positions.</p> : null}
       {account && (track.status.kind === "idle" || track.status.kind === "loading") ? <p className="plain">Reading your positions.</p> : null}
@@ -73,10 +79,19 @@ export function PositionsPanel() {
       {track.quitHash ? <TxLine label="Quit" hash={track.quitHash} /> : null}
       {track.actionError ? <p className="error">{track.actionError}</p> : null}
       {track.status.kind === "ready" && account ? (
+        <PositionTabs
+          tab={tab}
+          groups={groups}
+          positions={track.status.positions}
+          onTab={setTab}
+        />
+      ) : null}
+      {track.status.kind === "ready" && account ? (
         <div className="pick-grid">
           {track.status.positions.map((position) => (
             <PositionCard
               key={positionKey(position.deposit)}
+              tab={tab}
               account={account}
               position={position}
               claimTx={position.claimTx ?? track.localClaims[positionKey(position.deposit)] ?? null}
@@ -84,6 +99,8 @@ export function PositionsPanel() {
               busy={track.busyId === positionKey(position.deposit)}
               onClaim={() => void track.claim(position)}
               onQuit={() => void track.quit(position)}
+              onWithdrawn={() => track.reload()}
+              onGroup={onGroup}
             />
           ))}
         </div>
@@ -92,7 +109,39 @@ export function PositionsPanel() {
   );
 }
 
+function PositionTabs({
+  tab,
+  groups,
+  positions,
+  onTab,
+}: {
+  tab: "current" | "old";
+  groups: Record<string, "current" | "old" | "wait">;
+  positions: OpenPosition[];
+  onTab: (tab: "current" | "old") => void;
+}) {
+  const known = positions.every((position) => groups[positionKey(position.deposit)] !== undefined);
+  const waiting = positions.some((position) => groups[positionKey(position.deposit)] === "wait");
+  const visible = positions.filter((position) => groups[positionKey(position.deposit)] === tab).length;
+  return (
+    <>
+      <div className="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === "current"} onClick={() => onTab("current")}>
+          Current
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "old"} onClick={() => onTab("old")}>
+          Old
+        </button>
+      </div>
+      {known && !waiting && visible === 0 ? (
+        <p className="plain">{tab === "current" ? "No positions yet." : "No finished positions."}</p>
+      ) : null}
+    </>
+  );
+}
+
 function PositionCard({
+  tab,
   account,
   position,
   claimTx,
@@ -100,7 +149,10 @@ function PositionCard({
   busy,
   onClaim,
   onQuit,
+  onWithdrawn,
+  onGroup,
 }: {
+  tab: "current" | "old";
   account: Address;
   position: OpenPosition;
   claimTx: Hex | null;
@@ -108,15 +160,32 @@ function PositionCard({
   busy: boolean;
   onClaim: () => void;
   onQuit: () => void;
+  onWithdrawn: () => void;
+  onGroup: (key: string, group: "current" | "old" | "wait") => void;
 }) {
   const { deposit, batch } = position;
+  const key = positionKey(deposit);
+  const tracksShares = claimTx !== null && deposit.direction === "deposit";
+  const held = usePosition(account, tracksShares ? deposit.vaultId : null);
+  const [withdrawHash, setWithdrawHash] = useState<Hex | null>(null);
   const view = cardView({
     claimed: claimTx !== null,
+    direction: deposit.direction,
     state: batch.state,
     actions: batch.actions,
     dispatchableAt: Number(batch.dispatchableAt),
     now,
   });
+  const group = positionGroup({
+    claim: view.claim,
+    quit: view.quit,
+    state: batch.state,
+    shares: sharePlace(tracksShares, held.state, held.settled, withdrawHash !== null),
+  });
+  useEffect(() => {
+    onGroup(key, group);
+  }, [onGroup, key, group]);
+  if (group === "wait" || group !== tab) return null;
   return (
     <article className="pick">
       <div className="pick-top">
@@ -136,7 +205,7 @@ function PositionCard({
       <p className="plain">{view.line}</p>
       <div className="hash-row">
         <p className="hash">
-          <span>Deposit</span>
+          <span>{deposit.direction === "redeem" ? "Withdraw" : "Deposit"}</span>
           <TxLink hash={deposit.txHash} />
         </p>
         {claimTx ? (
@@ -160,13 +229,79 @@ function PositionCard({
           ) : null}
         </div>
       ) : null}
-      {claimTx ? <PositionAmount account={account} vaultId={deposit.vaultId} /> : null}
+      {tracksShares ? (
+        <PositionAmount
+          account={account}
+          vaultId={deposit.vaultId}
+          held={held}
+          withdrawHash={withdrawHash}
+          onSent={setWithdrawHash}
+          onWithdrawn={onWithdrawn}
+        />
+      ) : null}
     </article>
   );
 }
 
-function PositionAmount({ account, vaultId }: { account: Address; vaultId: string }) {
-  const position = usePosition(account, vaultId);
+function sharePlace(
+  tracksShares: boolean,
+  state: PositionState,
+  settled: boolean,
+  sent: boolean,
+): "na" | "wait" | "open" | "spent" {
+  if (!tracksShares) return "na";
+  if (sent) return "spent";
+  if (state.status === "decrypted") return state.amount > BigInt(0) ? "open" : "spent";
+  if (!settled) return "wait";
+  return "open";
+}
+
+function PositionAmount({
+  account,
+  vaultId,
+  held,
+  withdrawHash,
+  onSent,
+  onWithdrawn,
+}: {
+  account: Address;
+  vaultId: string;
+  held: { state: PositionState; reveal: () => Promise<void> };
+  withdrawHash: Hex | null;
+  onSent: (hash: Hex) => void;
+  onWithdrawn: () => void;
+}) {
+  const position = held;
+  const revealed =
+    position.state.status === "decrypted"
+      ? formatPosition(position.state.amount, position.state.decimals)
+      : null;
+  const decimals = position.state.status === "decrypted" ? position.state.decimals : 6;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sent = withdrawHash !== null;
+  const nothingToWithdraw = position.state.status === "decrypted" && position.state.amount === BigInt(0);
+
+  async function withdraw() {
+    if (!revealed || sent) return;
+    const vault = catalog.find((item) => item.id === vaultId);
+    if (!vault) {
+      setError("That vault is not in the catalog.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await redeemShares(account, vault, parseShares(revealed, decimals));
+    onSent(result.hash);
+    onWithdrawn();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The wallet rejected the request.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <p className="amount">
@@ -174,9 +309,15 @@ function PositionAmount({ account, vaultId }: { account: Address; vaultId: strin
           Position
           <InfoTip text={positionNote} />
         </span>
-        {position.state.status === "decrypted"
-          ? `${formatPosition(position.state.amount, position.state.decimals)} ${position.state.symbol}`
-          : null}
+        {position.state.status === "decrypted" ? (
+          <span className="figure">
+            {`${revealed} ${position.state.symbol}`}
+            <InfoTip
+              place="end"
+              text="Withdraw sends these shares into a redeem batch. After that batch settles, claim it and confidential USDC comes back."
+            />
+          </span>
+        ) : null}
       </p>
       {position.state.status === "decrypted" ? null : (
         <div className="actions">
@@ -186,14 +327,37 @@ function PositionAmount({ account, vaultId }: { account: Address; vaultId: strin
         </div>
       )}
       {position.state.status === "error" ? <p className="error">{position.state.message}</p> : null}
+      {revealed ? (
+        <div className="actions">
+          <button type="button" disabled={busy || sent || nothingToWithdraw} onClick={() => void withdraw()}>
+            {busy ? "Waiting for your signature" : sent ? "Withdrawn" : "Withdraw"}
+          </button>
+        </div>
+      ) : null}
+      {error ? <p className="error">{error}</p> : null}
+      {withdrawHash ? (
+        <p className="hash">
+          <span>Withdraw</span>
+          <TxLink hash={withdrawHash} />
+        </p>
+      ) : null}
     </>
   );
 }
 
-function InfoTip({ text }: { text: string }) {
+function parseShares(value: string, decimals: number): bigint {
+  try {
+    return parseUnits(value.trim(), decimals);
+  } catch {
+    throw new Error("Enter a share amount.");
+  }
+}
+
+function InfoTip({ text, place = "start" }: { text: string; place?: "start" | "end" }) {
   const [pinned, setPinned] = useState(false);
+  const side = place === "start" ? " left" : " end";
   return (
-    <span className={pinned ? "info left open" : "info left"} onClick={() => setPinned((value) => !value)}>
+    <span className={pinned ? `info${side} open` : `info${side}`} onClick={() => setPinned((value) => !value)}>
       <svg className="info-mark" viewBox="0 0 16 16" aria-hidden="true">
         <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
         <circle cx="8" cy="5" r="0.8" fill="currentColor" />

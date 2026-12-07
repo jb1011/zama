@@ -19,9 +19,12 @@ type Request =
 
 export function usePosition(account: Address | null, vaultId: string | null): {
   state: PositionState;
+  settled: boolean;
   reveal: () => Promise<void>;
 } {
   const [request, setRequest] = useState<Request | null>(null);
+  const [checkedFor, setCheckedFor] = useState<string | null>(null);
+  const watch = account && vaultId ? `${account}:${vaultId}` : "";
 
   // The decrypted number lives in this tab. A reload keeps the permit in the browser, so the amount can be read again without a new signature.
   useEffect(() => {
@@ -39,11 +42,14 @@ export function usePosition(account: Address | null, vaultId: string | null): {
       })
       .catch(() => {
         // No stored permit, or the relayer was busy. The button stays.
+      })
+      .finally(() => {
+        if (!cancelled) setCheckedFor(watch);
       });
     return () => {
       cancelled = true;
     };
-  }, [account, vaultId]);
+  }, [account, vaultId, watch]);
 
   const reveal = useCallback(async () => {
     if (!account || !vaultId) return;
@@ -64,7 +70,9 @@ export function usePosition(account: Address | null, vaultId: string | null): {
     }
   }, [account, vaultId]);
 
-  return { state: view(account, vaultId, request), reveal };
+  const state = view(account, vaultId, request);
+  const settled = !vaultId || state.status === "decrypted" || state.status === "error" || checkedFor === watch;
+  return { state, settled, reveal };
 }
 
 function view(account: Address | null, vaultId: string | null, request: Request | null): PositionState {

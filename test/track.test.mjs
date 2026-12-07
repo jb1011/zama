@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardView, dispatchLine, holdsDeposit, trackerButtons } from "../lib/demo/track-view.ts";
+import { cardView, dispatchLine, holdsDeposit, positionGroup, trackerButtons } from "../lib/demo/track-view.ts";
 
 const ZERO = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
@@ -9,6 +9,19 @@ test("a position is held only while the deposit handle is still present", () => 
   assert.equal(holdsDeposit("0x"), false);
   assert.equal(holdsDeposit(ZERO), false);
   assert.equal(holdsDeposit("0x1c43f7d1c87b6ef78d7c2219e2c305c8d9f9dc386fff0000000000aa36a70500"), true);
+});
+
+test("a claimed withdraw returns confidential USDC", () => {
+  const claimed = cardView({
+    claimed: true,
+    direction: "redeem",
+    state: "finalized",
+    actions: ["claim"],
+    dispatchableAt: 1,
+    now: 1,
+  });
+  assert.equal(claimed.claim, false);
+  assert.equal(claimed.line, "You claimed this withdraw. Confidential USDC is back in your balance.");
 });
 
 test("a claim from this wallet changes the card", () => {
@@ -31,6 +44,20 @@ test("quit is offered only for a canceled batch", () => {
   assert.deepEqual(trackerButtons("canceled", ["quit"]), { claim: false, quit: true });
   assert.deepEqual(trackerButtons("pending", ["quit"]), { claim: false, quit: false });
   assert.deepEqual(trackerButtons("canceled", []), { claim: false, quit: false });
+});
+
+test("a card with something to do stays current", () => {
+  assert.equal(positionGroup({ claim: true, quit: false, state: "finalized", shares: "na" }), "current");
+  assert.equal(positionGroup({ claim: false, quit: true, state: "canceled", shares: "na" }), "current");
+  assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "open" }), "current");
+  assert.equal(positionGroup({ claim: false, quit: false, state: "pending", shares: "na" }), "current");
+  assert.equal(positionGroup({ claim: false, quit: false, state: "dispatched", shares: "na" }), "current");
+});
+
+test("a finished card with nothing to press is old", () => {
+  assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "spent" }), "old");
+  assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "na" }), "old");
+  assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "wait" }), "wait");
 });
 
 test("the dispatch line counts down only while the batch is pending", () => {
