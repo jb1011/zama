@@ -1,0 +1,16 @@
+{
+  "name": "tidewater",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/sdk-version.test.mjs"
+  },
+  "dependencies": {
+    "@zama-fhe/sdk": "3.9.2",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
