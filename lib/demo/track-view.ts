@@ -52,6 +52,55 @@ export function positionGroup(input: {
   return "old";
 }
 
+type DepositRef = { vaultId: string; direction: "deposit" | "redeem"; txHash: string };
+
+// One deposit joins every vault in the set. List the vault the user picked, and hold the rest until that choice is known.
+export function shownDeposits<T extends DepositRef>(deposits: readonly T[], pickedVaultId: (txHash: string) => string | null): T[] {
+  const counts = depositCounts(deposits);
+  return deposits.filter((deposit) => {
+    if (deposit.direction !== "deposit") return true;
+    const count = counts.get(deposit.txHash.toLowerCase()) ?? 0;
+    if (count < 2) return true;
+    const picked = pickedVaultId(deposit.txHash);
+    return picked !== null && deposit.vaultId === picked;
+  });
+}
+
+export function picksNeeded<T extends DepositRef>(
+  deposits: readonly T[],
+  pickedVaultId: (txHash: string) => string | null,
+): { txHash: string; vaultIds: string[] }[] {
+  const groups = new Map<string, { txHash: string; vaultIds: string[] }>();
+  for (const deposit of deposits) {
+    if (deposit.direction !== "deposit") continue;
+    const key = deposit.txHash.toLowerCase();
+    const group = groups.get(key) ?? { txHash: deposit.txHash, vaultIds: [] };
+    if (!group.vaultIds.includes(deposit.vaultId)) group.vaultIds.push(deposit.vaultId);
+    groups.set(key, group);
+  }
+  return [...groups.values()].filter((group) => group.vaultIds.length > 1 && pickedVaultId(group.txHash) === null);
+}
+
+// Claiming or quitting one leg of a shared deposit shows which vault was picked.
+export function groupStep(kind: "claim" | "quit", legs: readonly { claimed: boolean; state: string }[]): "go" | "wait" {
+  if (legs.length < 2) return "go";
+  if (kind === "claim") {
+    const open = legs.filter((leg) => !leg.claimed);
+    return open.every((leg) => leg.state === "finalized") ? "go" : "wait";
+  }
+  return legs.every((leg) => leg.state === "pending" || leg.state === "canceled") ? "go" : "wait";
+}
+
+function depositCounts(deposits: readonly DepositRef[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const deposit of deposits) {
+    if (deposit.direction !== "deposit") continue;
+    const key = deposit.txHash.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export function trackerButtons(state: string, actions: readonly string[]): { claim: boolean; quit: boolean } {
   return {
     claim: state === "finalized" && actions.includes("claim"),

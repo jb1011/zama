@@ -6,20 +6,30 @@ import { parseUnits, type Address, type Hex } from "viem";
 import { positionKey, useBatchTracker, type OpenPosition } from "../hooks/useBatchTracker";
 import { usePosition, type PositionState } from "../hooks/usePosition";
 import { formatPosition, positionNote } from "../lib/demo/position-view";
-import { cardView, positionGroup } from "../lib/demo/track-view";
-import { catalog } from "../lib/vaults/catalog";
-import { connectedAccount, connectWallet, redeemShares, watchAccounts } from "../lib/vaults/deposit";
+import { cardView, picksNeeded, positionGroup, shownDeposits } from "../lib/demo/track-view";
+import { catalog, depositGroup } from "../lib/vaults/catalog";
+import { readPickedVaults, rememberPickedVault } from "../lib/vaults/picked";
+import { AccountMenu } from "./AccountMenu";
+import { connectedAccount, connectWallet, mintUsdc, redeemShares, shieldUsdc, watchAccounts } from "../lib/vaults/deposit";
 
 export function PositionsPanel() {
   const [account, setAccount] = useState<Address | null>(null);
-  const [busyConnect, setBusyConnect] = useState(false);
-  const [connectError, setConnectError] = useState<string | null>(null);
+  const [menuBusy, setMenuBusy] = useState<"connect" | "mint" | "shield" | null>(null);
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const [mintHash, setMintHash] = useState<Hex | null>(null);
+  const [shieldHash, setShieldHash] = useState<Hex | null>(null);
   const track = useBatchTracker(account);
   const [tab, setTab] = useState<"current" | "old">("current");
+  const [, setPickTick] = useState(0);
+  const storedPicks = account ? readPickedVaults(account) : null;
   const [groups, setGroups] = useState<Record<string, "current" | "old" | "wait">>({});
   const onGroup = useCallback((key: string, group: "current" | "old" | "wait") => {
     setGroups((prev) => (prev[key] === group ? prev : { ...prev, [key]: group }));
   }, []);
+
+  function runMenu(kind: "connect" | "mint" | "shield", action: () => Promise<void>) {
+    void runMenuAction(kind, action, setMenuBusy, setMenuError);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +49,13 @@ export function PositionsPanel() {
     };
   }, []);
 
+  const ready = track.status.kind === "ready" ? track.status.positions : null;
+  const visible = ready ? visiblePositions(ready, storedPicks) : [];
+  const asking =
+    ready !== null &&
+    storedPicks !== null &&
+    picksNeeded(ready.map((position) => position.deposit), (txHash) => storedPicks[txHash.toLowerCase()] ?? null).length > 0;
+
   return (
     <section className="panel">
       <header className="top">
@@ -49,28 +66,22 @@ export function PositionsPanel() {
           </h1>
         </div>
         <div className="header-actions">
-          <Link className="ghost current" href="/positions" aria-current="page">
-            My positions
+          <Link className="ghost" href="/">
+            Home
           </Link>
-          <button
-            type="button"
-            className="solid"
-            disabled={busyConnect}
-            onClick={() => {
-              setBusyConnect(true);
-              setConnectError(null);
-              connectWallet()
-                .then(setAccount)
-                .catch((cause: unknown) => setConnectError(cause instanceof Error ? cause.message : "The wallet rejected the request."))
-                .finally(() => setBusyConnect(false));
-            }}
-          >
-            {account ? shorten(account) : "Connect wallet"}
-          </button>
+          <AccountMenu
+            account={account}
+            busy={menuBusy}
+            onConnect={() => runMenu("connect", async () => setAccount(await connectWallet()))}
+            onMint={() => runMenu("mint", async () => setMintHash(await mintUsdc(requireAccount(account), parseUnits("1.00", 6))))}
+            onShield={() => runMenu("shield", async () => setShieldHash(await shieldUsdc(requireAccount(account), parseUnits("1.00", 6))))}
+          />
         </div>
       </header>
       <p className="lead">Your positions.</p>
-      {connectError ? <p className="error">{connectError}</p> : null}
+      {menuError ? <p className="error">{menuError}</p> : null}
+      {mintHash ? <TxLine label="Mint" hash={mintHash} /> : null}
+      {shieldHash ? <TxLine label="Shield" hash={shieldHash} /> : null}
       {!account ? <p className="plain">Connect a wallet to see your positions.</p> : null}
       {account && (track.status.kind === "idle" || track.status.kind === "loading") ? <p className="plain">Reading your positions.</p> : null}
       {track.status.kind === "empty" ? <p className="plain">You have no open position in these vaults.</p> : null}
@@ -78,17 +89,15 @@ export function PositionsPanel() {
       {track.claimHash ? <TxLine label="Claim" hash={track.claimHash} /> : null}
       {track.quitHash ? <TxLine label="Quit" hash={track.quitHash} /> : null}
       {track.actionError ? <p className="error">{track.actionError}</p> : null}
-      {track.status.kind === "ready" && account ? (
-        <PositionTabs
-          tab={tab}
-          groups={groups}
-          positions={track.status.positions}
-          onTab={setTab}
-        />
+      {ready && account ? (
+        <PositionChoice positions={ready} picks={storedPicks} account={account} onPicked={() => setPickTick((value) => value + 1)} />
       ) : null}
-      {track.status.kind === "ready" && account ? (
+      {ready && account ? (
+        <PositionTabs tab={tab} groups={groups} positions={visible} onTab={setTab} suppressEmpty={storedPicks === null || asking} />
+      ) : null}
+      {ready && account ? (
         <div className="pick-grid">
-          {track.status.positions.map((position) => (
+          {visible.map((position) => (
             <PositionCard
               key={positionKey(position.deposit)}
               tab={tab}
@@ -109,16 +118,68 @@ export function PositionsPanel() {
   );
 }
 
+function visiblePositions(positions: OpenPosition[], picks: Record<string, string> | null): OpenPosition[] {
+  const deposits = positions.map((position) => position.deposit);
+  if (picks === null) {
+    const hidden = new Set(picksNeeded(deposits, () => null).map((group) => group.txHash.toLowerCase()));
+    return positions.filter((position) => !hidden.has(position.deposit.txHash.toLowerCase()));
+  }
+  const shown = new Set(shownDeposits(deposits, (txHash) => picks[txHash.toLowerCase()] ?? null));
+  return positions.filter((position) => shown.has(position.deposit));
+}
+
+function PositionChoice({
+  positions,
+  picks,
+  account,
+  onPicked,
+}: {
+  positions: OpenPosition[];
+  picks: Record<string, string> | null;
+  account: Address;
+  onPicked: () => void;
+}) {
+  if (picks === null) return null;
+  const needing = picksNeeded(positions.map((position) => position.deposit), (txHash) => picks[txHash.toLowerCase()] ?? null);
+  if (needing.length === 0) return null;
+  const order: string[] = depositGroup.vaults.map((vault) => vault.id);
+  return (
+    <div className="pick-grid">
+      {needing.map((group) => (
+        <article className="pick choice" key={group.txHash}>
+          <p className="plain">Which vault did you pick? Only that one received the amount.</p>
+          <div className="choice-list">
+            {[...group.vaultIds].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((vaultId) => (
+              <button
+                key={vaultId}
+                type="button"
+                onClick={() => {
+                  rememberPickedVault(account, group.txHash, vaultId);
+                  onPicked();
+                }}
+              >
+                {vaultId}
+              </button>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function PositionTabs({
   tab,
   groups,
   positions,
   onTab,
+  suppressEmpty,
 }: {
   tab: "current" | "old";
   groups: Record<string, "current" | "old" | "wait">;
   positions: OpenPosition[];
   onTab: (tab: "current" | "old") => void;
+  suppressEmpty: boolean;
 }) {
   const known = positions.every((position) => groups[positionKey(position.deposit)] !== undefined);
   const waiting = positions.some((position) => groups[positionKey(position.deposit)] === "wait");
@@ -133,7 +194,7 @@ function PositionTabs({
           Old
         </button>
       </div>
-      {known && !waiting && visible === 0 ? (
+      {known && !waiting && visible === 0 && !suppressEmpty ? (
         <p className="plain">{tab === "current" ? "No positions yet." : "No finished positions."}</p>
       ) : null}
     </>
@@ -402,6 +463,24 @@ function shortHash(hash: Hex): string {
   return `${hash.slice(0, 10)}…${hash.slice(-8)}`;
 }
 
-function shorten(account: Address): string {
-  return `${account.slice(0, 6)}…${account.slice(-4)}`;
+function requireAccount(account: Address | null): Address {
+  if (!account) throw new Error("Connect a wallet first.");
+  return account;
+}
+
+async function runMenuAction(
+  kind: "connect" | "mint" | "shield",
+  action: () => Promise<void>,
+  setBusy: (busy: "connect" | "mint" | "shield" | null) => void,
+  setError: (message: string | null) => void,
+) {
+  setBusy(kind);
+  setError(null);
+  try {
+    await action();
+  } catch (cause) {
+    setError(cause instanceof Error ? cause.message : "The wallet rejected the request.");
+  } finally {
+    setBusy(null);
+  }
 }

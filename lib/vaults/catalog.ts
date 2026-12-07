@@ -1,10 +1,10 @@
 import { sepolia } from "@zama-fhe/sdk/chains";
-import { defineVault } from "@zama-fhe/sdk/vaults";
+import { defineVault, defineVaultGroup } from "@zama-fhe/sdk/vaults";
 
 export const usdc = "0x9b5Cd13b8eFbB58Dc25A05CF411D8056058aDFfF" as const;
 export const cUsdc = "0x7c5BF43B851c1dff1a4feE8dB225b87f2C223639" as const;
 
-// Present so the address is not hunted down elsewhere. A deposit into one vault does not call it.
+// Present so the address is not hunted down elsewhere. The direct group deposit does not call it.
 export const router = "0xD5BBFF95F3401aeC3B111664F6b72EdAe73814e8" as const;
 
 const chainId = sepolia.id;
@@ -67,6 +67,12 @@ export const catalog = [
     },
   }),
 ] as const;
+
+// Four is the most vaults one deposit can hide among. The other catalog vaults stay listed for positions already opened.
+export const depositGroup = defineVaultGroup({
+  id: "tidewater-usdc",
+  vaults: [catalog[0], catalog[1], catalog[2], catalog[3]],
+});
 
 export type CatalogVault = (typeof catalog)[number];
 

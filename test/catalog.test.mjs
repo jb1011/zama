@@ -14,8 +14,9 @@ const ids = [
   "wintermute-usdc-select",
 ];
 
-test("catalog lists the seven USDC vaults and no group", () => {
+test("catalog lists the seven USDC vaults and a group of four", () => {
   for (const id of ids) assert.match(source, new RegExp(id));
-  assert.equal(source.includes("defineVaultGroup"), false);
+  assert.match(source, /defineVaultGroup/);
+  assert.match(source, /tidewater-usdc/);
   assert.equal(source.includes("gauntlet-usdc-frontier-v2"), false);
 });

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AccountMenu } from "./AccountMenu";
 import { parseUnits, type Address, type Hex } from "viem";
 import { useOpenBatches } from "../hooks/useOpenBatches";
-import { catalog, type CatalogVault } from "../lib/vaults/catalog";
+import { catalog, depositGroup, type CatalogVault } from "../lib/vaults/catalog";
 import { connectedAccount, connectWallet, depositUsdc, mintUsdc, shieldUsdc, watchAccounts, type VaultRead } from "../lib/vaults/deposit";
 
 const USDC_DECIMALS = 6;
@@ -75,15 +76,13 @@ export function DepositPanel() {
           <Link className="ghost" href="/positions">
             My positions
           </Link>
-          <button type="button" className="ghost" disabled={!account || busy !== null} onClick={() => run("mint", () => mint(account, amount, setMintHash))}>
-            {busy === "mint" ? "Minting" : "Mint mock USDC"}
-          </button>
-          <button type="button" className="ghost" disabled={!account || busy !== null} onClick={() => run("shield", () => shield(account, amount, setShieldHash))}>
-            {busy === "shield" ? "Shielding" : "Shield into cUSDC"}
-          </button>
-          <button type="button" className="solid" disabled={busy !== null} onClick={() => run("connect", async () => setAccount(await connectWallet()))}>
-            {account ? shorten(account) : "Connect wallet"}
-          </button>
+          <AccountMenu
+            account={account}
+            busy={busy === "connect" || busy === "mint" || busy === "shield" ? busy : null}
+            onConnect={() => run("connect", async () => setAccount(await connectWallet()))}
+            onMint={() => run("mint", () => mint(account, amount, setMintHash))}
+            onShield={() => run("shield", () => shield(account, amount, setShieldHash))}
+          />
         </div>
       </header>
       <p className="lead">Yield on USDC through Zama confidential vaults.</p>
@@ -118,13 +117,13 @@ export function DepositPanel() {
         <div className="result">
           <TxLine label="Deposit, encrypted" hash={depositHash} />
           <p className="plain">
-            Vault {selected.id}. Batch {batchId}. Paste the deposit hash into notes/run.md.
+            Sent across the four vaults. The one you picked is {selected.id}, batch {batchId}. Paste the deposit hash into notes/run.md.
           </p>
         </div>
       ) : null}
       {!modal && error ? <p className="error">{error}</p> : null}
       <footer className="fine">
-        <p>The amount is encrypted. The vault you pick stays public. Only you can decrypt your amount, after you sign a permit.</p>
+        <p>The amount is encrypted. One deposit calls all four vaults, and only the one you picked receives it. An observer cannot see which. Only you can decrypt your amount, after you sign a permit.</p>
         <p>Mint and shield are public. Doing them just before the deposit lets an observer bound the amount.</p>
         <p>A batch settles about once an hour. Nothing here can speed that up. Testnet pays no yield. Tidewater has no deal with the firms named on these vaults.</p>
       </footer>
@@ -166,7 +165,7 @@ function VaultCards({
   return (
     <>
       <div className="pick-grid">
-        {catalog.map((vault) => {
+        {depositGroup.vaults.map((vault) => {
           const read = rows.find((item) => item.id === vault.id);
           const label = vaultLabel(read);
           return (
@@ -219,7 +218,7 @@ function VaultCards({
               </button>
             </div>
             <p className="pick-id">{selected.id}</p>
-            <p className="plain">The amount is encrypted. This vault stays public.</p>
+            <p className="plain">The amount is encrypted. This deposit calls all four vaults, so the transaction does not show which one you picked.</p>
             <label className="field">
               Amount in USDC
               <input value={amount} inputMode="decimal" autoFocus onChange={(event) => setAmount(event.target.value)} />
@@ -328,6 +327,3 @@ function parseAmount(value: string): bigint {
   }
 }
 
-function shorten(account: Address): string {
-  return `${account.slice(0, 6)}…${account.slice(-4)}`;
-}

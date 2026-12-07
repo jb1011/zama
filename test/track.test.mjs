@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cardView, dispatchLine, holdsDeposit, positionGroup, trackerButtons } from "../lib/demo/track-view.ts";
+import { cardView, dispatchLine, groupStep, holdsDeposit, picksNeeded, positionGroup, shownDeposits, trackerButtons } from "../lib/demo/track-view.ts";
 
 const ZERO = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
@@ -58,6 +58,28 @@ test("a finished card with nothing to press is old", () => {
   assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "spent" }), "old");
   assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "na" }), "old");
   assert.equal(positionGroup({ claim: false, quit: false, state: "finalized", shares: "wait" }), "wait");
+});
+
+test("a shared deposit lists only the vault that was picked", () => {
+  const rows = [
+    { vaultId: "bitwise", direction: "deposit", txHash: "0xabc" },
+    { vaultId: "gauntlet", direction: "deposit", txHash: "0xabc" },
+    { vaultId: "rockaway", direction: "deposit", txHash: "0xdef" },
+    { vaultId: "steakhouse", direction: "redeem", txHash: "0xabc" },
+  ];
+  const picked = shownDeposits(rows, (txHash) => (txHash === "0xabc" ? "gauntlet" : null));
+  assert.deepEqual(picked.map((row) => row.vaultId), ["gauntlet", "rockaway", "steakhouse"]);
+  assert.deepEqual(shownDeposits(rows, () => null).map((row) => row.vaultId), ["rockaway", "steakhouse"]);
+  assert.deepEqual(picksNeeded(rows, () => null).map((group) => group.vaultIds), [["bitwise", "gauntlet"]]);
+  assert.deepEqual(picksNeeded(rows, (txHash) => (txHash === "0xabc" ? "gauntlet" : null)), []);
+});
+
+test("claim and quit wait until every leg of a shared deposit can move", () => {
+  assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }]), "go");
+  assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }, { claimed: false, state: "pending" }]), "wait");
+  assert.equal(groupStep("claim", [{ claimed: true, state: "finalized" }, { claimed: false, state: "finalized" }]), "go");
+  assert.equal(groupStep("quit", [{ claimed: false, state: "canceled" }, { claimed: false, state: "pending" }]), "go");
+  assert.equal(groupStep("quit", [{ claimed: false, state: "canceled" }, { claimed: false, state: "dispatched" }]), "wait");
 });
 
 test("the dispatch line counts down only while the batch is pending", () => {

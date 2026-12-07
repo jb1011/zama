@@ -5,6 +5,7 @@ import { sepolia as zamaSepolia } from "@zama-fhe/sdk/chains";
 import { getSdk, getSigningSdk } from "../zama/config";
 import { holdsDeposit } from "../demo/track-view";
 import { catalog } from "./catalog";
+import { sendAtomicCalls } from "./deposit";
 
 const joinedEvent = parseAbiItem("event Joined(uint256 indexed batchId, address indexed account, bytes32 amount)");
 const claimedEvent = parseAbiItem("event Claimed(uint256 indexed batchId, address indexed account, bytes32 amount)");
@@ -118,6 +119,38 @@ export async function quitTracked(account: Address, ref: BatchRef): Promise<Hex>
   const sdk = await getSigningSdk(account);
   const result = await createVaultClient(sdk).quit(ref);
   return result.txHash;
+}
+
+export async function claimTrackedAll(account: Address, refs: BatchRef[]): Promise<Hex> {
+  const only = refs[0];
+  if (refs.length === 1 && only) return claimTracked(account, only);
+  const sdk = await getSigningSdk(account);
+  const vaults = createVaultClient(sdk);
+  const calls = refs.map((ref) => {
+    const call = vaults.prepareClaim(ref, account);
+    return { to: call.to, data: call.data, value: call.value };
+  });
+  return sendAtomicCalls(
+    account,
+    calls,
+    "This wallet cannot claim these vaults together. Claiming one would show which vault you picked.",
+  );
+}
+
+export async function quitTrackedAll(account: Address, refs: BatchRef[]): Promise<Hex> {
+  const only = refs[0];
+  if (refs.length === 1 && only) return quitTracked(account, only);
+  const sdk = await getSigningSdk(account);
+  const vaults = createVaultClient(sdk);
+  const calls = refs.map((ref) => {
+    const call = vaults.prepareQuit(ref);
+    return { to: call.to, data: call.data, value: call.value };
+  });
+  return sendAtomicCalls(
+    account,
+    calls,
+    "This wallet cannot quit these vaults together. Quitting one would show which vault you picked.",
+  );
 }
 
 function batcherAddress(vault: (typeof catalog)[number], direction: "deposit" | "redeem"): Address {

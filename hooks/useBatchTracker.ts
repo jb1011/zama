@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import type { Batch } from "@zama-fhe/sdk/vaults";
-import { claimTracked, positionKey, quitTracked, readOpenPositions, type UserDeposit } from "../lib/vaults/track";
+import { groupStep } from "../lib/demo/track-view";
+import { claimTrackedAll, positionKey, quitTrackedAll, readOpenPositions, type UserDeposit } from "../lib/vaults/track";
 
 export { positionKey };
 
@@ -80,16 +81,39 @@ export function useBatchTracker(account: Address | null): {
     return () => window.clearInterval(id);
   }, [waiting]);
 
+  function sameDeposit(position: OpenPosition): OpenPosition[] {
+    if (status.kind !== "ready" || position.deposit.direction !== "deposit") return [position];
+    const tx = position.deposit.txHash.toLowerCase();
+    const legs = status.positions.filter((item) => item.deposit.direction === "deposit" && item.deposit.txHash.toLowerCase() === tx);
+    return legs.length > 0 ? legs : [position];
+  }
+
   async function run(kind: "claim" | "quit", position: OpenPosition) {
     if (!account) return;
     const id = positionKey(position.deposit);
+    const legs = sameDeposit(position);
     setBusyId(id);
     setActionError(null);
     try {
-      const hash = kind === "claim" ? await claimTracked(account, position.deposit.ref) : await quitTracked(account, position.deposit.ref);
+      if (groupStep(kind, legs.map((leg) => ({ claimed: leg.claimTx !== null || localClaims[positionKey(leg.deposit)] !== undefined, state: leg.batch.state }))) === "wait") {
+        throw new Error(
+          kind === "claim"
+            ? "Claim waits until every vault in this deposit can be claimed. Claiming one would show which vault you picked."
+            : "Quit waits until every vault in this deposit can be quit. Quitting one would show which vault you picked.",
+        );
+      }
+      const open = legs.filter((leg) => kind === "quit" || (leg.claimTx === null && localClaims[positionKey(leg.deposit)] === undefined));
+      if (open.length === 0) return;
+      const hash = kind === "claim"
+        ? await claimTrackedAll(account, open.map((leg) => leg.deposit.ref))
+        : await quitTrackedAll(account, open.map((leg) => leg.deposit.ref));
       if (kind === "claim") {
         setClaimHash(hash);
-        setLocalClaims((prev) => ({ ...prev, [id]: hash }));
+        setLocalClaims((prev) => {
+          const next = { ...prev };
+          for (const leg of open) next[positionKey(leg.deposit)] = hash;
+          return next;
+        });
       } else setQuitHash(hash);
       setGeneration((value) => value + 1);
     } catch (cause) {

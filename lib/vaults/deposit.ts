@@ -1,10 +1,14 @@
 import { VaultBatcherPausedError } from "@zama-fhe/sdk";
 import { createVaultClient, type BatchState, type OpenBatch, type VaultClient } from "@zama-fhe/sdk/vaults";
-import { createPublicClient, createWalletClient, custom, formatUnits, getAddress, http, isAddress, parseAbi, type Address, type EIP1193Provider, type Hex, type PublicClient } from "viem";
+import { getCallsStatus, sendCalls } from "viem/actions";
+import { createPublicClient, createWalletClient, custom, decodeEventLog, formatUnits, getAddress, http, isAddress, parseAbi, parseAbiItem, type Address, type EIP1193Provider, type Hex, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 import { sepolia as zamaSepolia } from "@zama-fhe/sdk/chains";
 import { getSdk, getSigningSdk } from "../zama/config";
-import { catalog, cUsdc, strategies, usdc, type CatalogVault } from "./catalog";
+import { catalog, cUsdc, depositGroup, strategies, usdc, type CatalogVault } from "./catalog";
+import { rememberPickedVault } from "./picked";
+
+const joinedEvent = parseAbiItem("event Joined(uint256 indexed batchId, address indexed account, bytes32 amount)");
 
 const mintAbi = parseAbi(["function mint(address to, uint256 amount)"]);
 const strategyAbi = parseAbi([
@@ -115,12 +119,55 @@ export async function shieldUsdc(account: Address, amount: bigint): Promise<Hex>
 }
 
 export async function depositUsdc(account: Address, vault: CatalogVault, amount: bigint): Promise<{ hash: Hex; batchId: string }> {
+  const chosen = depositGroup.vaults.find((item) => item.id === vault.id);
+  if (!chosen) throw new Error("That vault is outside the set of four.");
   const sdk = await getSigningSdk(account);
-  const outcome = await createVaultClient(sdk).deposit(vault, { amount });
-  const hash = outcome.txHashes[0];
-  const batch = outcome.batches[0];
-  if (!hash || !batch) throw new Error("The deposit returned no transaction.");
-  return { hash, batchId: batch.batchId.toString() };
+  const prepared = await createVaultClient(sdk).prepareDeposit(
+    depositGroup,
+    { account, vaultId: chosen.id, amount },
+    { route: "direct" },
+  );
+  const wallet = createWalletClient({ account, chain: sepolia, transport: custom(browserProvider()) });
+  let id: string;
+  try {
+    const sent = await sendCalls(wallet, {
+      account,
+      forceAtomic: true,
+      calls: prepared.calls.map((call) => ({ to: call.to, data: call.data, value: call.value })),
+    });
+    id = sent.id;
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AtomicityNotSupportedError") {
+      throw new Error("This wallet cannot send the four vault calls together. Sending them separately would show which vault you picked.");
+    }
+    throw cause;
+  }
+  const status = await waitForBundle(wallet, id);
+  const batcher = batcherAddress(vault);
+  const found = chosenJoin(status.receipts ?? [], batcher, account);
+  if (!found) throw new Error("The deposit was sent, but the receipt has no batch for the vault you picked.");
+  rememberPickedVault(account, found.hash, chosen.id);
+  return found;
+}
+
+export async function sendAtomicCalls(
+  account: Address,
+  calls: { to: Address; data: Hex; value: bigint }[],
+  unsupported: string,
+): Promise<Hex> {
+  const wallet = createWalletClient({ account, chain: sepolia, transport: custom(browserProvider()) });
+  let id: string;
+  try {
+    const sent = await sendCalls(wallet, { account, forceAtomic: true, calls });
+    id = sent.id;
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AtomicityNotSupportedError") throw new Error(unsupported);
+    throw cause;
+  }
+  const status = await waitForBundle(wallet, id);
+  const hash = status.receipts?.find((receipt) => receipt.transactionHash)?.transactionHash;
+  if (!hash) throw new Error("The vault calls were sent, but no transaction hash came back.");
+  return hash;
 }
 
 // Redeem spends shares. The output stays in the redeem batch until that batch settles and the user claims it.
@@ -140,6 +187,48 @@ async function batchState(vaults: VaultClient, batch: OpenBatch): Promise<BatchS
   } catch {
     return null;
   }
+}
+
+async function waitForBundle(client: ReturnType<typeof createWalletClient>, id: string) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const status = await getCallsStatus(client, { id });
+    if (status.status === "success") return status;
+    if (status.status === "failure") throw new Error("The deposit bundle failed.");
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  throw new Error("The deposit bundle is still pending.");
+}
+
+function chosenJoin(
+  receipts: { logs: { address: Hex; data: Hex; topics: Hex[] }[]; transactionHash: Hex }[],
+  batcher: Address,
+  account: Address,
+): { hash: Hex; batchId: string } | null {
+  for (const receipt of receipts) {
+    for (const log of receipt.logs) {
+      if (log.address.toLowerCase() !== batcher.toLowerCase()) continue;
+      if (log.topics.length < 1) continue;
+      try {
+        const decoded = decodeEventLog({
+          abi: [joinedEvent],
+          data: log.data,
+          topics: log.topics as [Hex, ...Hex[]],
+        });
+        if (decoded.eventName !== "Joined") continue;
+        if (decoded.args.account.toLowerCase() !== account.toLowerCase()) continue;
+        return { hash: receipt.transactionHash, batchId: decoded.args.batchId.toString() };
+      } catch {
+        continue;
+      }
+    }
+  }
+  return null;
+}
+
+function batcherAddress(vault: CatalogVault): Address {
+  const batcher = vault.batchers.deposit;
+  if (typeof batcher !== "string") throw new Error("Each catalog vault has one deposit batcher.");
+  return batcher;
 }
 
 function publicClient() {
