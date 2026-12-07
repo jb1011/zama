@@ -6,14 +6,15 @@
   "scripts": {
     "dev": "next dev",
     "lint": "eslint .",
-    "test": "node --test test/sdk-version.test.mjs test/catalog.test.mjs"
+    "test": "node --experimental-strip-types --test test/sdk-version.test.mjs test/catalog.test.mjs test/fixture.test.mjs"
   },
   "dependencies": {
     "@zama-fhe/sdk": "3.9.2",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "viem": "2.58.10"
+    "viem": "2.58.10",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

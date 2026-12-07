@@ -1,0 +1,49 @@
+{
+  "partner": "Tidewater",
+  "network": "sepolia",
+  "vaultId": "bitwise-usdc-rwa-lending",
+  "steps": [
+    {
+      "id": "shield",
+      "kind": "shield",
+      "label": "Shield mock USDC into cUSDC",
+      "actor": "user",
+      "txHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "chainId": 11155111,
+      "blockNumber": null,
+      "batchId": null,
+      "vaultId": null,
+      "timestamp": "2026-12-07T13:00:00.000Z",
+      "explorerUrl": null,
+      "publicInfo": "Sample only. This file is not a recorded Sepolia run."
+    },
+    {
+      "id": "deposit",
+      "kind": "deposit",
+      "label": "Deposit into the vault",
+      "actor": "user",
+      "txHash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "chainId": 11155111,
+      "blockNumber": null,
+      "batchId": null,
+      "vaultId": "bitwise-usdc-rwa-lending",
+      "timestamp": "2026-12-07T13:05:00.000Z",
+      "explorerUrl": null,
+      "publicInfo": "Sample only. The amount would be encrypted. The vault would stay public."
+    },
+    {
+      "id": "decrypt",
+      "kind": "decrypt",
+      "label": "Decrypt the amount",
+      "actor": "user",
+      "txHash": null,
+      "chainId": 11155111,
+      "blockNumber": null,
+      "batchId": null,
+      "vaultId": "bitwise-usdc-rwa-lending",
+      "timestamp": "2026-12-07T13:10:00.000Z",
+      "explorerUrl": null,
+      "publicInfo": "Sample only. Decryption is a permit and a read, so this step has no transaction."
+    }
+  ]
+}

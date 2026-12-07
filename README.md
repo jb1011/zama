@@ -43,6 +43,8 @@ npm run lint
 
 `viem` is the chain client the SDK viem factory expects.
 
+`zod` checks a recorded run. A step needs a transaction hash unless its kind is decrypt. The demo refuses the example file, because that file is a sample.
+
 `typescript` is pinned to 6.0.3. `eslint-config-next` 16 accepts TypeScript from 4.8.4 up to, and not including, 6.1. Release 7.0.2 is outside that range, so this app uses 6.0.3.
 
 `eslint` and `eslint-config-next` lint the app.
