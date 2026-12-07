@@ -36,13 +36,26 @@ main.home {
   gap: 0.6rem;
 }
 
-.header-actions button {
+.header-actions button,
+.header-actions a.ghost {
+  display: inline-flex;
+  align-items: center;
   min-height: 2.75rem;
   padding: 0.55rem 0.9rem;
   border-radius: 999px;
   font-family: inherit;
   font-size: 0.95rem;
+  text-decoration: none;
   cursor: pointer;
+}
+
+h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.header-actions a.current {
+  background: #e7f3f1;
 }
 
 .header-actions .solid {
@@ -78,6 +91,12 @@ main.home {
   border-radius: 0.9rem;
   background: #fff;
   cursor: pointer;
+}
+
+article.pick {
+  width: 100%;
+  box-sizing: border-box;
+  cursor: default;
 }
 
 .pick.selected {
@@ -388,14 +407,33 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.hash span {
+.hash > span {
   display: block;
   margin-bottom: 0.25rem;
   font-family: inherit;
 }
 
 .hash a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   color: #0f6e6e;
+  text-decoration: none;
+}
+
+.hash a .tx {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.hash a svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .error {

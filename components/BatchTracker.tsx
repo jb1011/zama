@@ -12,13 +12,7 @@ const actors = {
   protocol: "The protocol",
 } as const;
 
-export function BatchTracker({
-  steps,
-  facts,
-}: {
-  steps: TrackerStep[];
-  facts: FactGroupsProps;
-}) {
+export function BatchTracker({ steps, facts }: { steps: TrackerStep[]; facts: FactGroupsProps }) {
   return (
     <section className="card">
       <h2>Batch</h2>

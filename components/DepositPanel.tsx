@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { parseUnits, type Address, type Hex } from "viem";
 import { useOpenBatches } from "../hooks/useOpenBatches";
@@ -71,6 +72,9 @@ export function DepositPanel() {
           <h1>Tidewater</h1>
         </div>
         <div className="header-actions">
+          <Link className="ghost" href="/positions">
+            My positions
+          </Link>
           <button type="button" className="ghost" disabled={!account || busy !== null} onClick={() => run("mint", () => mint(account, amount, setMintHash))}>
             {busy === "mint" ? "Minting" : "Mint mock USDC"}
           </button>

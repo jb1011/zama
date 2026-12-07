@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { cardView, dispatchLine, holdsDeposit, trackerButtons } from "../lib/demo/track-view.ts";
+
+const ZERO = "0x0000000000000000000000000000000000000000000000000000000000000000";
+
+test("a position is held only while the deposit handle is still present", () => {
+  assert.equal(holdsDeposit(null), false);
+  assert.equal(holdsDeposit("0x"), false);
+  assert.equal(holdsDeposit(ZERO), false);
+  assert.equal(holdsDeposit("0x1c43f7d1c87b6ef78d7c2219e2c305c8d9f9dc386fff0000000000aa36a70500"), true);
+});
+
+test("a claim from this wallet changes the card", () => {
+  const claimed = cardView({ claimed: true, state: "finalized", actions: ["claim"], dispatchableAt: 1, now: 1 });
+  assert.equal(claimed.claim, false);
+  assert.equal(claimed.label, "Claimed");
+  assert.equal(claimed.line, "You claimed this batch. The shares are now in the vault.");
+  const open = cardView({ claimed: false, state: "finalized", actions: ["claim"], dispatchableAt: 1, now: 1 });
+  assert.equal(open.claim, true);
+  assert.equal(open.label, "Finalized");
+});
+
+test("claim is offered only for a finalized batch that still has a deposit", () => {
+  assert.deepEqual(trackerButtons("finalized", ["claim"]), { claim: true, quit: false });
+  assert.deepEqual(trackerButtons("finalized", []), { claim: false, quit: false });
+  assert.deepEqual(trackerButtons("dispatched", ["claim"]), { claim: false, quit: false });
+});
+
+test("quit is offered only for a canceled batch", () => {
+  assert.deepEqual(trackerButtons("canceled", ["quit"]), { claim: false, quit: true });
+  assert.deepEqual(trackerButtons("pending", ["quit"]), { claim: false, quit: false });
+  assert.deepEqual(trackerButtons("canceled", []), { claim: false, quit: false });
+});
+
+test("the dispatch line counts down only while the batch is pending", () => {
+  assert.equal(dispatchLine("pending", 1_000, 940), "A keeper can dispatch this batch in 1 minute and 0 seconds.");
+  assert.equal(dispatchLine("pending", 1_000, 1_000), "A keeper can dispatch this batch.");
+  assert.equal(dispatchLine("finalized", 1_000, 1), "This batch has settled.");
+  assert.equal(dispatchLine("canceled", 1_000, 1), "This batch was canceled. Quit returns the deposit.");
+});
