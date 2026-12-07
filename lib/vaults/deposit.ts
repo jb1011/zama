@@ -1,5 +1,5 @@
 import { VaultBatcherPausedError } from "@zama-fhe/sdk";
-import { createVaultClient, type OpenBatch } from "@zama-fhe/sdk/vaults";
+import { createVaultClient, type BatchState, type OpenBatch, type VaultClient } from "@zama-fhe/sdk/vaults";
 import { createPublicClient, createWalletClient, custom, formatUnits, getAddress, http, isAddress, parseAbi, type Address, type EIP1193Provider, type Hex, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 import { sepolia as zamaSepolia } from "@zama-fhe/sdk/chains";
@@ -14,7 +14,9 @@ const strategyAbi = parseAbi([
 
 export type VaultRead = {
   id: string;
-  open: OpenBatch | null;
+  batchId: string | null;
+  state: BatchState | null;
+  paused: boolean;
   error: string | null;
   name: string | null;
   totalAssets: string | null;
@@ -67,17 +69,23 @@ export async function readVaults(): Promise<VaultRead[]> {
       const strategy = await readStrategy(client, vault.id);
       try {
         const open = await vaults.readOpenBatches(vault, "deposit");
+        const batch = open.find((item) => item.vaultId === vault.id) ?? null;
+        // A missing open batch means every batcher is closed. The card cannot be chosen.
+        if (!batch) return { id: vault.id, batchId: null, state: null, paused: true, error: null, ...strategy };
         return {
           id: vault.id,
-          open: open.find((batch) => batch.vaultId === vault.id) ?? null,
+          batchId: batch.batchId.toString(),
+          // The open batch is the one a deposit still reaches. readBatch reports its state.
+          state: await batchState(vaults, batch),
+          paused: batch.paused,
           error: null,
           ...strategy,
         };
       } catch (error) {
         if (error instanceof VaultBatcherPausedError) {
-          return { id: vault.id, open: null, error: null, ...strategy };
+          return { id: vault.id, batchId: null, state: null, paused: true, error: null, ...strategy };
         }
-        return { id: vault.id, open: null, error: errorText(error), ...strategy };
+        return { id: vault.id, batchId: null, state: null, paused: true, error: errorText(error), ...strategy };
       }
     }),
   );
@@ -113,6 +121,15 @@ export async function depositUsdc(account: Address, vault: CatalogVault, amount:
   const batch = outcome.batches[0];
   if (!hash || !batch) throw new Error("The deposit returned no transaction.");
   return { hash, batchId: batch.batchId.toString() };
+}
+
+async function batchState(vaults: VaultClient, batch: OpenBatch): Promise<BatchState | null> {
+  try {
+    const detail = await vaults.readBatch(batch);
+    return detail.state;
+  } catch {
+    return null;
+  }
 }
 
 function publicClient() {

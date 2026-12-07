@@ -197,6 +197,51 @@ button.pick {
   text-transform: uppercase;
 }
 
+.stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.info {
+  position: relative;
+  display: inline-flex;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: #0f6e6e;
+  cursor: help;
+}
+
+.info-mark {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.info .tip {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + 0.45rem);
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.55rem;
+  background: #16332f;
+  color: #f3f6f5;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-align: left;
+  text-transform: none;
+}
+
+.info:hover .tip,
+.info.open .tip {
+  display: block;
+}
+
 .stats dd {
   margin: 0.2rem 0 0;
   font-family: inherit;
