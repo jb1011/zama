@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { parseUnits, type Address, type Hex } from "viem";
 import { catalog, type CatalogVault } from "../lib/vaults/catalog";
-import { connectWallet, depositUsdc, mintUsdc, readVaults, shieldUsdc, type VaultRead } from "../lib/vaults/deposit";
+import { connectedAccount, connectWallet, depositUsdc, mintUsdc, readVaults, shieldUsdc, watchAccounts, type VaultRead } from "../lib/vaults/deposit";
 
 const USDC_DECIMALS = 6;
 
@@ -20,6 +20,25 @@ export function DepositPanel() {
   const [shieldHash, setShieldHash] = useState<Hex | null>(null);
   const [depositHash, setDepositHash] = useState<Hex | null>(null);
   const [batchId, setBatchId] = useState<string | null>(null);
+  const [modal, setModal] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const apply = (next: Address | null) => {
+      if (!cancelled) setAccount(next);
+    };
+    const read = () => {
+      connectedAccount().then(apply).catch(() => apply(null));
+    };
+    read();
+    const stop = watchAccounts(apply);
+    window.addEventListener("ethereum#initialized", read);
+    return () => {
+      cancelled = true;
+      stop();
+      window.removeEventListener("ethereum#initialized", read);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +53,15 @@ export function DepositPanel() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && busy !== "deposit") setModal(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, busy]);
 
   const selected = catalog.find((vault) => vault.id === vaultId) ?? firstVault();
   const selectedRead = reads?.find((read) => read.id === selected.id);
@@ -54,63 +82,106 @@ export function DepositPanel() {
 
   return (
     <section className="panel">
-      <p className="plain">
-        These are public Sepolia deployments. The names are the deployment ids. Tidewater has no deal with those firms.
-      </p>
-      <p className="plain">
-        The deposit amount is encrypted. The vault you pick stays public. Mint and shield are public transfers. Doing them just before the deposit lets an observer bound the amount.
-      </p>
+      <header className="top">
+        <div>
+          <p className="mark">Sepolia</p>
+          <h1>Tidewater</h1>
+        </div>
+        <div className="header-actions">
+          <button type="button" className="ghost" disabled={!account || busy !== null} onClick={() => run("mint", () => mint(account, amount, setMintHash))}>
+            {busy === "mint" ? "Minting" : "Mint mock USDC"}
+          </button>
+          <button type="button" className="ghost" disabled={!account || busy !== null} onClick={() => run("shield", () => shield(account, amount, setShieldHash))}>
+            {busy === "shield" ? "Shielding" : "Shield into cUSDC"}
+          </button>
+          <button type="button" className="solid" disabled={busy !== null} onClick={() => run("connect", async () => setAccount(await connectWallet()))}>
+            {account ? shorten(account) : "Connect wallet"}
+          </button>
+        </div>
+      </header>
+      <p className="lead">Yield on USDC through Zama confidential vaults.</p>
 
-      <div className="actions">
-        <button type="button" disabled={busy !== null} onClick={() => run("connect", async () => setAccount(await connectWallet()))}>
-          {account ? shorten(account) : "Connect wallet"}
-        </button>
-      </div>
-
-      <fieldset className="vaults" disabled={busy !== null}>
-        <legend>Vault</legend>
+      <div className="pick-grid">
         {catalog.map((vault) => {
           const read = reads?.find((item) => item.id === vault.id);
           const label = vaultLabel(read);
+          const open = label === "Open";
           return (
-            <label key={vault.id} className="vault">
-              <input
-                type="radio"
-                name="vault"
-                value={vault.id}
-                checked={vault.id === selected.id}
-                disabled={label !== "Open"}
-                onChange={() => setVaultId(vault.id)}
-              />
-              <span>{vault.id}</span>
-              <span className="state">{reads ? label : "Reading"}</span>
-            </label>
+            <button
+              key={vault.id}
+              type="button"
+              className={vault.id === selected.id && modal ? "pick selected" : "pick"}
+              disabled={!open || busy !== null}
+              onClick={() => {
+                setVaultId(vault.id);
+                setError(null);
+                setModal(true);
+              }}
+            >
+              <div className="pick-top">
+                <span className="pick-name">{read?.name ?? vault.id}</span>
+                <span className="state">{reads ? label : "Reading"}</span>
+              </div>
+              <p className="pick-id">{vault.id}</p>
+              <dl className="stats">
+                <div>
+                  <dt>TVL</dt>
+                  <dd>{read?.totalAssets ? `${read.totalAssets} USDC` : "Reading"}</dd>
+                </div>
+                <div>
+                  <dt>APR</dt>
+                  <dd>No yield on testnet</dd>
+                </div>
+              </dl>
+            </button>
           );
         })}
-      </fieldset>
-
-      <label className="field">
-        Amount in USDC
-        <input value={amount} inputMode="decimal" onChange={(event) => setAmount(event.target.value)} />
-      </label>
-
-      <div className="actions">
-        <button type="button" disabled={!account || busy !== null} onClick={() => run("mint", () => mint(account, amount, setMintHash))}>
-          {busy === "mint" ? "Minting" : "Mint mock USDC"}
-        </button>
-        <button type="button" disabled={!account || busy !== null} onClick={() => run("shield", () => shield(account, amount, setShieldHash))}>
-          {busy === "shield" ? "Shielding" : "Shield into cUSDC"}
-        </button>
-        <button
-          type="button"
-          disabled={!account || busy !== null || reads === null || paused || unreadable !== null}
-          onClick={() => run("deposit", () => deposit(account, selected, amount, setDepositHash, setBatchId))}
-        >
-          {busy === "deposit" ? "Waiting for your signature" : "Deposit"}
-        </button>
       </div>
 
-      <p className="note">One signature sends the encrypted amount to the vault you picked. A batch settles about once an hour. Nothing here can speed that up.</p>
+      {modal ? (
+        <div
+          className="modal-back"
+          onClick={() => {
+            if (busy !== "deposit") setModal(false);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deposit-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-top">
+              <h2 id="deposit-title">{selectedRead?.name ?? selected.id}</h2>
+              <button type="button" className="modal-close" disabled={busy === "deposit"} onClick={() => setModal(false)}>
+                Close
+              </button>
+            </div>
+            <p className="pick-id">{selected.id}</p>
+            <p className="plain">The amount is encrypted. This vault stays public.</p>
+            <label className="field">
+              Amount in USDC
+              <input value={amount} inputMode="decimal" autoFocus onChange={(event) => setAmount(event.target.value)} />
+            </label>
+            <div className="actions">
+              <button
+                type="button"
+                disabled={!account || busy !== null || reads === null || paused || unreadable !== null}
+                onClick={() =>
+                  run("deposit", async () => {
+                    await deposit(account, selected, amount, setDepositHash, setBatchId);
+                    setModal(false);
+                  })
+                }
+              >
+                {busy === "deposit" ? "Waiting for your signature" : "Deposit"}
+              </button>
+            </div>
+            {error ? <p className="error">{error}</p> : null}
+          </div>
+        </div>
+      ) : null}
 
       {mintHash ? <TxLine label="Mint, public" hash={mintHash} /> : null}
       {shieldHash ? <TxLine label="Shield, public" hash={shieldHash} /> : null}
@@ -122,8 +193,13 @@ export function DepositPanel() {
           </p>
         </div>
       ) : null}
-      {error ? <p className="error">{error}</p> : null}
+      {!modal && error ? <p className="error">{error}</p> : null}
       {unreadable ? <p className="error">{unreadable}</p> : null}
+      <footer className="fine">
+        <p>The amount is encrypted. The vault you pick stays public. Only you can decrypt your amount, after you sign a permit.</p>
+        <p>Mint and shield are public. Doing them just before the deposit lets an observer bound the amount.</p>
+        <p>A batch settles about once an hour. Nothing here can speed that up. Testnet pays no yield. Tidewater has no deal with the firms named on these vaults.</p>
+      </footer>
     </section>
   );
 }

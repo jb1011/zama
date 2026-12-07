@@ -69,3 +69,14 @@ export const catalog = [
 ] as const;
 
 export type CatalogVault = (typeof catalog)[number];
+
+// The ERC-4626 vault behind each batcher. totalAssets on this contract is the public TVL.
+export const strategies = {
+  "bitwise-usdc-rwa-lending": "0x5461A9daA6392F8f99AC4825EE1254De00d36Ff0",
+  "gauntlet-usdc-frontier": "0xAbca19eaBB28E7Af4D4497916e3212E705Bbed59",
+  "rockawayx-usdc-high-yield": "0x22ecd6Ff385BAA1728ac8F43B4C4bdaEF3B6D2A7",
+  "steakhouse-usdc-high-yield": "0x8c309e5F28CA7fAdE124ac2436F8d476bd6C6f74",
+  "wintermute-usdc-pendle-looping": "0x6A3CE25499643a5Fe2cF80FB6fBC508c27513436",
+  "wintermute-usdc-prime": "0xA53C74D16B4c0cc5fA80CFA84E4134F2a897899c",
+  "wintermute-usdc-select": "0xa20bC6F7463EAaf600a9E0720aA687a506024fba",
+} as const satisfies Record<CatalogVault["id"], `0x${string}`>;

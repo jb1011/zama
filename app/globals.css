@@ -1,7 +1,7 @@
 :root {
   color: #14221f;
   background: #f3f6f5;
-  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-family: "Segoe UI", sans-serif;
 }
 
 * {
@@ -15,13 +15,198 @@ body {
 main {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 3.5rem 1.25rem 4rem;
+  padding: 2rem 1.25rem 4rem;
+}
+
+main.home {
+  max-width: 64rem;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.header-actions button {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.header-actions .solid {
+  border: 0;
+  background: #0f6e6e;
+  color: #f3f6f5;
+}
+
+.header-actions .ghost {
+  border: 1px solid #0f6e6e;
+  background: transparent;
+  color: #0f6e6e;
+}
+
+.header-actions button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+}
+
+.pick {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 1rem 1.05rem 1.1rem;
+  border: 1px solid #d5e0dc;
+  border-radius: 0.9rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.pick.selected {
+  border-color: #0f6e6e;
+  box-shadow: inset 0 0 0 1px #0f6e6e;
+}
+
+button.pick {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.pick:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.pick-name {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(20 34 31 / 45%);
+}
+
+.modal {
+  width: min(28rem, 100%);
+  padding: 1.25rem 1.3rem 1.4rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(20 34 31 / 18%);
+}
+
+.modal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.modal-close {
+  border: 0;
+  background: transparent;
+  color: #0f6e6e;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.modal-close:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.modal .plain {
+  margin-top: 0.8rem;
+}
+
+.pick:has(input:disabled) {
+  cursor: default;
+}
+
+.pick input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pick-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.pick h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.pick-id {
+  margin: 0.35rem 0 0;
+  color: #3d524c;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.stats dt {
+  color: #3d524c;
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stats dd {
+  margin: 0.2rem 0 0;
+  font-family: inherit;
+  font-size: 1.05rem;
 }
 
 .mark {
   margin: 0 0 0.75rem;
   color: #0f6e6e;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -29,10 +214,10 @@ main {
 
 h1 {
   margin: 0;
-  font-size: 3rem;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  font-size: 2.6rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
 }
 
 .lead {
@@ -44,7 +229,7 @@ h1 {
 .plain {
   margin: 1.5rem 0 0;
   max-width: 34rem;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
   font-size: 1.05rem;
   line-height: 1.55;
 }
@@ -54,9 +239,27 @@ h1 {
   padding-top: 1rem;
   border-top: 1px solid #d5e0dc;
   color: #3d524c;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+.fine {
+  margin-top: 2.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #d5e0dc;
+  color: #3d524c;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.fine p {
+  max-width: 40rem;
+  margin: 0.8rem 0 0;
+}
+
+.fine p:first-child {
+  margin-top: 0;
 }
 
 .panel {
@@ -70,7 +273,7 @@ h1 {
 }
 
 .vaults legend {
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -88,13 +291,13 @@ h1 {
 
 .state {
   color: #3d524c;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
 }
 
 .field {
   display: block;
   margin-top: 1.5rem;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
 }
 
 .field input {
@@ -122,7 +325,7 @@ h1 {
   border-radius: 999px;
   background: #0f6e6e;
   color: #f3f6f5;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
   font-size: 0.95rem;
   cursor: pointer;
 }
@@ -143,7 +346,7 @@ h1 {
 .hash span {
   display: block;
   margin-bottom: 0.25rem;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
 }
 
 .hash a {
@@ -153,15 +356,119 @@ h1 {
 .error {
   margin: 1rem 0 0;
   color: #8a2b2b;
-  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-family: inherit;
+}
+
+.banner {
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1rem;
+  background: #f4e7c5;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.card {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d5e0dc;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.preview-vaults {
+  list-style: none;
+}
+
+.facts h3 {
+  margin: 1.1rem 0 0.2rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  margin-top: 0.35rem;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.amount {
+  margin: 1rem 0 0;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.steps {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.6rem;
+  font-family: inherit;
+}
+
+@media (min-width: 800px) {
+  .pick-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 390px) {
   main {
-    padding-top: 2.5rem;
+    padding-top: 1.5rem;
   }
 
   h1 {
     font-size: 2.4rem;
+  }
+
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: flex-end;
+  }
+
+  .vault {
+    grid-template-columns: auto 1fr;
+  }
+
+  .vault .state {
+    grid-column: 2;
+  }
+
+  .steps li {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }

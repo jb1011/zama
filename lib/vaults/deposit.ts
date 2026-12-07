@@ -1,14 +1,24 @@
 import { VaultBatcherPausedError } from "@zama-fhe/sdk";
 import { createVaultClient, type OpenBatch } from "@zama-fhe/sdk/vaults";
-import { createPublicClient, createWalletClient, custom, http, parseAbi, type Address, type EIP1193Provider, type Hex } from "viem";
+import { createPublicClient, createWalletClient, custom, formatUnits, getAddress, http, isAddress, parseAbi, type Address, type EIP1193Provider, type Hex, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 import { sepolia as zamaSepolia } from "@zama-fhe/sdk/chains";
 import { getSdk, getSigningSdk } from "../zama/config";
-import { catalog, cUsdc, usdc, type CatalogVault } from "./catalog";
+import { catalog, cUsdc, strategies, usdc, type CatalogVault } from "./catalog";
 
 const mintAbi = parseAbi(["function mint(address to, uint256 amount)"]);
+const strategyAbi = parseAbi([
+  "function name() view returns (string)",
+  "function totalAssets() view returns (uint256)",
+]);
 
-export type VaultRead = { id: string; open: OpenBatch | null; error: string | null };
+export type VaultRead = {
+  id: string;
+  open: OpenBatch | null;
+  error: string | null;
+  name: string | null;
+  totalAssets: string | null;
+};
 
 export async function connectWallet(): Promise<Address> {
   const provider = browserProvider();
@@ -20,19 +30,54 @@ export async function connectWallet(): Promise<Address> {
   return account;
 }
 
+// eth_accounts returns an account this site was already allowed to use. It does not open a prompt.
+export async function connectedAccount(): Promise<Address | null> {
+  if (typeof window === "undefined") return null;
+  const browser = window as Window & { ethereum?: unknown };
+  if (!isEthereumProvider(browser.ethereum)) return null;
+  return firstAccount(await browser.ethereum.request({ method: "eth_accounts" }));
+}
+
+export function watchAccounts(onChange: (account: Address | null) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let detach = () => {};
+  const attach = () => {
+    detach();
+    const browser = window as Window & { ethereum?: unknown };
+    if (!isEthereumProvider(browser.ethereum) || !isEventProvider(browser.ethereum)) return;
+    const provider = browser.ethereum;
+    const handle = (accounts: string[]) => onChange(firstAccount(accounts));
+    provider.on("accountsChanged", handle);
+    detach = () => provider.removeListener("accountsChanged", handle);
+  };
+  attach();
+  window.addEventListener("ethereum#initialized", attach);
+  return () => {
+    detach();
+    window.removeEventListener("ethereum#initialized", attach);
+  };
+}
+
 export async function readVaults(): Promise<VaultRead[]> {
   const sdk = await getSdk();
   const vaults = createVaultClient(sdk);
+  const client = publicClient();
   return Promise.all(
     catalog.map(async (vault) => {
+      const strategy = await readStrategy(client, vault.id);
       try {
         const open = await vaults.readOpenBatches(vault, "deposit");
-        return { id: vault.id, open: open.find((batch) => batch.vaultId === vault.id) ?? null, error: null };
+        return {
+          id: vault.id,
+          open: open.find((batch) => batch.vaultId === vault.id) ?? null,
+          error: null,
+          ...strategy,
+        };
       } catch (error) {
         if (error instanceof VaultBatcherPausedError) {
-          return { id: vault.id, open: null, error: null };
+          return { id: vault.id, open: null, error: null, ...strategy };
         }
-        return { id: vault.id, open: null, error: errorText(error) };
+        return { id: vault.id, open: null, error: errorText(error), ...strategy };
       }
     }),
   );
@@ -74,6 +119,28 @@ function publicClient() {
   return createPublicClient({ chain: sepolia, transport: http(zamaSepolia.network) });
 }
 
+async function readStrategy(
+  client: PublicClient,
+  id: CatalogVault["id"],
+): Promise<{ name: string | null; totalAssets: string | null }> {
+  const address = strategies[id];
+  try {
+    const [name, assets] = await Promise.all([
+      client.readContract({ address, abi: strategyAbi, functionName: "name" }),
+      client.readContract({ address, abi: strategyAbi, functionName: "totalAssets" }),
+    ]);
+    return { name, totalAssets: formatAssets(assets) };
+  } catch {
+    return { name: null, totalAssets: null };
+  }
+}
+
+function formatAssets(amount: bigint): string {
+  const [whole, frac = ""] = formatUnits(amount, 6).split(".");
+  const cents = `${frac}00`.slice(0, 2);
+  return `${BigInt(whole ?? "0").toLocaleString("en-US")}.${cents}`;
+}
+
 async function ensureSepolia(account: Address): Promise<void> {
   await createWalletClient({
     account,
@@ -91,6 +158,20 @@ function browserProvider(): EIP1193Provider {
 
 function isEthereumProvider(value: unknown): value is EIP1193Provider {
   return typeof value === "object" && value !== null && "request" in value && typeof value.request === "function";
+}
+
+type AccountEvents = EIP1193Provider & {
+  on: (event: "accountsChanged", listener: (accounts: string[]) => void) => void;
+  removeListener: (event: "accountsChanged", listener: (accounts: string[]) => void) => void;
+};
+
+function isEventProvider(value: EIP1193Provider): value is AccountEvents {
+  return "on" in value && typeof value.on === "function" && "removeListener" in value && typeof value.removeListener === "function";
+}
+
+function firstAccount(value: unknown): Address | null {
+  const account = Array.isArray(value) ? value[0] : undefined;
+  return typeof account === "string" && isAddress(account) ? getAddress(account) : null;
 }
 
 function errorText(error: unknown): string {
