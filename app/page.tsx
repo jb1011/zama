@@ -1,3 +1,5 @@
+import { DepositPanel } from "../components/DepositPanel";
+
 export default function HomePage() {
   return (
     <main>
@@ -9,6 +11,7 @@ export default function HomePage() {
         decrypt your amount, after you sign a permit.
       </p>
       <p className="note">A batch settles about once an hour. Testnet vaults pay no yield.</p>
+      <DepositPanel />
     </main>
   );
 }

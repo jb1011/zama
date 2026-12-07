@@ -13,7 +13,7 @@ body {
 }
 
 main {
-  max-width: 38rem;
+  max-width: 44rem;
   margin: 0 auto;
   padding: 3.5rem 1.25rem 4rem;
 }
@@ -57,6 +57,103 @@ h1 {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+.panel {
+  margin-top: 2rem;
+}
+
+.vaults {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.vaults legend {
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vault {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.85rem;
+}
+
+.state {
+  color: #3d524c;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.field {
+  display: block;
+  margin-top: 1.5rem;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.field input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #d5e0dc;
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.actions button {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: #0f6e6e;
+  color: #f3f6f5;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.actions button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.hash {
+  margin: 1rem 0 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hash span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.hash a {
+  color: #0f6e6e;
+}
+
+.error {
+  margin: 1rem 0 0;
+  color: #8a2b2b;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
 }
 
 @media (max-width: 390px) {
