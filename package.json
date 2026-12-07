@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test test/sdk-version.test.mjs test/catalog.test.mjs test/fixture.test.mjs"
+    "test": "node --experimental-strip-types --test test/sdk-version.test.mjs test/catalog.test.mjs test/fixture.test.mjs test/replay.test.mjs"
   },
   "dependencies": {
     "@zama-fhe/sdk": "3.9.2",

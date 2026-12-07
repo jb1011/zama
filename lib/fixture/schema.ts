@@ -1,9 +1,10 @@
 import { z } from "zod";
 
-const kinds = ["mint", "shield", "deposit", "dispatch", "finalize", "claim", "decrypt"] as const;
+const kinds = ["mint", "shield", "deposit", "dispatch", "finalize", "claim", "decrypt", "cancel", "quit"] as const;
 const actors = ["user", "keeper", "protocol"] as const;
 
 // A decrypt step is a permit and a read. It has no chain transaction, so the hash may be empty.
+// A cancel step is the batch timing out. That is a state change, not always a transaction, so the hash may be empty.
 // Every other kind is a transaction, so the hash is required.
 function isHex(value: unknown): value is `0x${string}` {
   return typeof value === "string" && /^0x[0-9a-fA-F]+$/.test(value);
@@ -27,8 +28,8 @@ export const stepSchema = z
     publicInfo: z.string().optional(),
   })
   .superRefine((step, ctx) => {
-    if (step.kind !== "decrypt" && step.txHash === null) {
-      ctx.addIssue("A step needs a transaction hash unless its kind is decrypt.");
+    if (step.kind !== "decrypt" && step.kind !== "cancel" && step.txHash === null) {
+      ctx.addIssue("A step needs a transaction hash unless its kind is decrypt or cancel.");
     }
   });
 
