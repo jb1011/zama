@@ -413,6 +413,23 @@ h1 {
   font-family: inherit;
 }
 
+.hash-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  margin-top: 1rem;
+}
+
+.hash-row .hash {
+  margin: 0;
+}
+
+.hash-row .hash > span {
+  display: inline;
+  margin: 0 0.45rem 0 0;
+}
+
 .hash a {
   display: inline-flex;
   align-items: center;
@@ -502,6 +519,24 @@ h1 {
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.amount .stat-label {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+}
+
+.amount .info {
+  display: inline-flex;
+  margin: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.info.left .tip {
+  left: 0;
+  right: auto;
 }
 
 .steps {

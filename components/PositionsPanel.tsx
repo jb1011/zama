@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import { positionKey, useBatchTracker, type OpenPosition } from "../hooks/useBatchTracker";
+import { usePosition } from "../hooks/usePosition";
+import { formatPosition, positionNote } from "../lib/demo/position-view";
 import { cardView } from "../lib/demo/track-view";
 import { connectedAccount, connectWallet, watchAccounts } from "../lib/vaults/deposit";
 
@@ -70,11 +72,12 @@ export function PositionsPanel() {
       {track.claimHash ? <TxLine label="Claim" hash={track.claimHash} /> : null}
       {track.quitHash ? <TxLine label="Quit" hash={track.quitHash} /> : null}
       {track.actionError ? <p className="error">{track.actionError}</p> : null}
-      {track.status.kind === "ready" ? (
+      {track.status.kind === "ready" && account ? (
         <div className="pick-grid">
           {track.status.positions.map((position) => (
             <PositionCard
               key={positionKey(position.deposit)}
+              account={account}
               position={position}
               claimTx={position.claimTx ?? track.localClaims[positionKey(position.deposit)] ?? null}
               now={track.now}
@@ -90,6 +93,7 @@ export function PositionsPanel() {
 }
 
 function PositionCard({
+  account,
   position,
   claimTx,
   now,
@@ -97,6 +101,7 @@ function PositionCard({
   onClaim,
   onQuit,
 }: {
+  account: Address;
   position: OpenPosition;
   claimTx: Hex | null;
   now: number;
@@ -129,27 +134,75 @@ function PositionCard({
         </div>
       </dl>
       <p className="plain">{view.line}</p>
-      <p className="hash">
-        <span>Deposit</span>
-        <TxLink hash={deposit.txHash} />
-      </p>
-      {claimTx ? (
+      <div className="hash-row">
         <p className="hash">
-          <span>Claim</span>
-          <TxLink hash={claimTx} />
+          <span>Deposit</span>
+          <TxLink hash={deposit.txHash} />
         </p>
-      ) : null}
-      <div className="actions">
-        <button type="button" disabled={!view.claim || busy} onClick={onClaim}>
-          {view.label === "Claimed" ? "Claimed" : busy && view.claim ? "Waiting for your signature" : "Claim"}
-        </button>
-        {view.quit ? (
-          <button type="button" disabled={busy} onClick={onQuit}>
-            {busy ? "Waiting for your signature" : "Quit"}
-          </button>
+        {claimTx ? (
+          <p className="hash">
+            <span>Claim</span>
+            <TxLink hash={claimTx} />
+          </p>
         ) : null}
       </div>
+      {view.claim || view.quit ? (
+        <div className="actions">
+          {view.claim ? (
+            <button type="button" disabled={busy} onClick={onClaim}>
+              {busy ? "Waiting for your signature" : "Claim"}
+            </button>
+          ) : null}
+          {view.quit ? (
+            <button type="button" disabled={busy} onClick={onQuit}>
+              {busy ? "Waiting for your signature" : "Quit"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {claimTx ? <PositionAmount account={account} vaultId={deposit.vaultId} /> : null}
     </article>
+  );
+}
+
+function PositionAmount({ account, vaultId }: { account: Address; vaultId: string }) {
+  const position = usePosition(account, vaultId);
+  return (
+    <>
+      <p className="amount">
+        <span className="stat-label">
+          Position
+          <InfoTip text={positionNote} />
+        </span>
+        {position.state.status === "decrypted"
+          ? `${formatPosition(position.state.amount, position.state.decimals)} ${position.state.symbol}`
+          : null}
+      </p>
+      {position.state.status === "decrypted" ? null : (
+        <div className="actions">
+          <button type="button" disabled={position.state.status === "loading"} onClick={() => void position.reveal()}>
+            {position.state.status === "loading" ? "Waiting for your signature" : "Decrypt position"}
+          </button>
+        </div>
+      )}
+      {position.state.status === "error" ? <p className="error">{position.state.message}</p> : null}
+    </>
+  );
+}
+
+function InfoTip({ text }: { text: string }) {
+  const [pinned, setPinned] = useState(false);
+  return (
+    <span className={pinned ? "info left open" : "info left"} onClick={() => setPinned((value) => !value)}>
+      <svg className="info-mark" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="8" cy="5" r="0.8" fill="currentColor" />
+        <path d="M8 7.4v4.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+      <span className="tip" role="tooltip">
+        {text}
+      </span>
+    </span>
   );
 }
 
