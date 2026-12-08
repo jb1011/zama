@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { parseUnits, type Address, type Hex } from "viem";
 import { positionKey, useBatchTracker, type OpenPosition } from "../hooks/useBatchTracker";
@@ -9,7 +8,7 @@ import { formatPosition, positionNote } from "../lib/demo/position-view";
 import { cardView, picksNeeded, positionGroup, shownDeposits } from "../lib/demo/track-view";
 import { catalog, depositGroup } from "../lib/vaults/catalog";
 import { readPickedVaults, rememberPickedVault } from "../lib/vaults/picked";
-import { AccountMenu } from "./AccountMenu";
+import { AppNav } from "./AppNav";
 import { connectedAccount, connectWallet, mintUsdc, redeemShares, shieldUsdc, watchAccounts } from "../lib/vaults/deposit";
 
 export function PositionsPanel() {
@@ -57,28 +56,19 @@ export function PositionsPanel() {
     picksNeeded(ready.map((position) => position.deposit), (txHash) => storedPicks[txHash.toLowerCase()] ?? null).length > 0;
 
   return (
-    <section className="panel">
-      <header className="top">
-        <div>
-          <p className="mark">Sepolia</p>
-          <h1>
-            <Link href="/">My privet yield</Link>
-          </h1>
-        </div>
-        <div className="header-actions">
-          <Link className="ghost" href="/">
-            Home
-          </Link>
-          <AccountMenu
-            account={account}
-            busy={menuBusy}
-            onConnect={() => runMenu("connect", async () => setAccount(await connectWallet()))}
-            onMint={() => runMenu("mint", async () => setMintHash(await mintUsdc(requireAccount(account), parseUnits("1.00", 6))))}
-            onShield={() => runMenu("shield", async () => setShieldHash(await shieldUsdc(requireAccount(account), parseUnits("1.00", 6))))}
-          />
-        </div>
-      </header>
-      <p className="lead">Your positions.</p>
+    <>
+      <AppNav
+        current="positions"
+        account={account}
+        busy={menuBusy}
+        onConnect={() => runMenu("connect", async () => setAccount(await connectWallet()))}
+        onMint={() => runMenu("mint", async () => setMintHash(await mintUsdc(requireAccount(account), parseUnits("1.00", 6))))}
+        onShield={() => runMenu("shield", async () => setShieldHash(await shieldUsdc(requireAccount(account), parseUnits("1.00", 6))))}
+      />
+      <main>
+      <p className="mark">Sepolia</p>
+      <h1>Positions</h1>
+      <p className="sub">Your positions.</p>
       {menuError ? <p className="error">{menuError}</p> : null}
       {mintHash ? <TxLine label="Mint" hash={mintHash} /> : null}
       {shieldHash ? <TxLine label="Shield" hash={shieldHash} /> : null}
@@ -96,7 +86,7 @@ export function PositionsPanel() {
         <PositionTabs tab={tab} groups={groups} positions={visible} onTab={setTab} suppressEmpty={storedPicks === null || asking} />
       ) : null}
       {ready && account ? (
-        <div className="pick-grid">
+        <div className="sheet">
           {visible.map((position) => (
             <PositionCard
               key={positionKey(position.deposit)}
@@ -114,7 +104,8 @@ export function PositionsPanel() {
           ))}
         </div>
       ) : null}
-    </section>
+      </main>
+    </>
   );
 }
 

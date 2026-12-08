@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AccountMenu } from "./AccountMenu";
+import { AppNav } from "./AppNav";
 import { parseUnits, type Address, type Hex } from "viem";
 import { useOpenBatches } from "../hooks/useOpenBatches";
 import { catalog, depositGroup, type CatalogVault } from "../lib/vaults/catalog";
@@ -66,26 +65,19 @@ export function DepositPanel() {
   }
 
   return (
-    <section className="panel">
-      <header className="top">
-        <div>
-          <p className="mark">Sepolia</p>
-          <h1>My privet yield</h1>
-        </div>
-        <div className="header-actions">
-          <Link className="ghost" href="/positions">
-            My positions
-          </Link>
-          <AccountMenu
-            account={account}
-            busy={busy === "connect" || busy === "mint" || busy === "shield" ? busy : null}
-            onConnect={() => run("connect", async () => setAccount(await connectWallet()))}
-            onMint={() => run("mint", () => mint(account, amount, setMintHash))}
-            onShield={() => run("shield", () => shield(account, amount, setShieldHash))}
-          />
-        </div>
-      </header>
-      <p className="lead">Yield on USDC through Zama confidential vaults.</p>
+    <>
+      <AppNav
+        current="vaults"
+        account={account}
+        busy={busy === "connect" || busy === "mint" || busy === "shield" ? busy : null}
+        onConnect={() => run("connect", async () => setAccount(await connectWallet()))}
+        onMint={() => run("mint", () => mint(account, amount, setMintHash))}
+        onShield={() => run("shield", () => shield(account, amount, setShieldHash))}
+      />
+      <main>
+      <p className="mark">Sepolia</p>
+      <h1>Vaults</h1>
+      <p className="sub">Yield on USDC through Zama confidential vaults.</p>
 
       <VaultCards
           account={account}
@@ -122,12 +114,8 @@ export function DepositPanel() {
         </div>
       ) : null}
       {!modal && error ? <p className="error">{error}</p> : null}
-      <footer className="fine">
-        <p>The amount is encrypted. One deposit calls all four vaults, and only the one you picked receives it. An observer cannot see which. Only you can decrypt your amount, after you sign a permit.</p>
-        <p>Mint and shield are public. Doing them just before the deposit lets an observer bound the amount.</p>
-        <p>A batch settles about once an hour. Nothing here can speed that up. Testnet pays no yield. My privet yield has no deal with the firms named on these vaults.</p>
-      </footer>
-    </section>
+      </main>
+    </>
   );
 }
 
@@ -160,11 +148,27 @@ function VaultCards({
   const blocked = selectedRead === null || selectedRead.paused || selectedRead.error !== null;
 
   if (loadError) return <p className="error">{loadError}</p>;
-  if (!rows) return <p className="lead">Reading the open batches.</p>;
+  if (!rows) {
+    return (
+      <div className="sheet list" role="status" aria-label="Reading the open batches.">
+        <div className="skel" />
+        <div className="skel" />
+        <div className="skel" />
+        <div className="skel" />
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="pick-grid">
+      <div className="sheet list">
+        <div className="sheet-head" aria-hidden="true">
+          <span>Vault</span>
+          <span>TVL</span>
+          <span>Batch</span>
+          <span>State</span>
+          <span />
+        </div>
         {depositGroup.vaults.map((vault) => {
           const read = rows.find((item) => item.id === vault.id);
           const label = vaultLabel(read);
@@ -172,38 +176,32 @@ function VaultCards({
             <button
               key={vault.id}
               type="button"
-              className={vault.id === selected.id && modal ? "pick selected" : "pick"}
+              className={vault.id === selected.id && modal ? "row selected" : "row"}
               disabled={label !== "Open" || busy !== null}
               onClick={() => onOpen(vault.id)}
             >
-              <div className="pick-top">
-                <span className="pick-name">{read?.name ?? vault.id}</span>
-                <span className="state">{label}</span>
-              </div>
-              <p className="pick-id">{vault.id}</p>
-              <dl className="stats">
-                <div>
-                  <dt>TVL</dt>
-                  <dd>{read?.totalAssets ? `${read.totalAssets} USDC` : "Reading"}</dd>
-                </div>
-                <div>
-                  <dt>APR</dt>
-                  <dd>No yield on testnet</dd>
-                </div>
-                <div>
-                  <dt>Batch</dt>
-                  <dd>{read?.batchId ?? "None"}</dd>
-                </div>
-                <div>
-                  <dt>
-                    <span className="stat-label">
-                      State
-                      <StateInfo state={read?.state ?? null} />
-                    </span>
-                  </dt>
-                  <dd>{stateLabel(read?.state ?? null)}</dd>
-                </div>
-              </dl>
+              <span className="row-name">
+                <span className="row-title">{read?.name ?? vault.id}</span>
+                <span className="meta">{vault.id}</span>
+              </span>
+              <span className="num row-tvl">{read?.totalAssets ? `${read.totalAssets} USDC` : "Reading"}</span>
+              <span className="num row-batch">{read?.batchId ?? "None"}</span>
+              <span className="row-state">
+                <span className="badge">
+                  {label === "Open" ? <span className="dot" aria-hidden="true" /> : null}
+                  {label}
+                </span>
+                <span className="state-name">
+                  {stateLabel(read?.state ?? null)}
+                  <StateInfo state={read?.state ?? null} />
+                </span>
+              </span>
+              <span className="go">
+                <span className="go-idle" aria-hidden="true">
+                  ›
+                </span>
+                <span className="go-hover">Deposit</span>
+              </span>
             </button>
           );
         })}

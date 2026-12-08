@@ -1,5 +1,6 @@
 import example from "../../fixtures/run.example.json";
 import { BatchTracker } from "../../components/BatchTracker";
+import { SiteHeader } from "../../components/SiteHeader";
 import { DepositForm } from "../../components/DepositForm";
 import { PositionCard } from "../../components/PositionCard";
 import { VaultList } from "../../components/VaultList";
@@ -21,7 +22,9 @@ export default function PreviewPage() {
   if (!deposit) throw new Error("The sample has no deposit step.");
 
   return (
-    <main>
+    <>
+      <SiteHeader />
+      <main>
       <p className="banner">This layout is a sample, not a recorded run.</p>
       <p className="mark">Sepolia</p>
       <h1>My privet yield</h1>
@@ -87,7 +90,8 @@ export default function PreviewPage() {
           decryptFacts,
         }}
       />
-    </main>
+      </main>
+    </>
   );
 }
 
