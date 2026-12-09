@@ -98,11 +98,15 @@ export function useBatchTracker(account: Address | null): {
       if (groupStep(kind, legs.map((leg) => ({ claimed: leg.claimTx !== null || localClaims[positionKey(leg.deposit)] !== undefined, state: leg.batch.state }))) === "wait") {
         throw new Error(
           kind === "claim"
-            ? "Claim waits until every vault in this deposit can be claimed. Claiming one would show which vault you picked."
+            ? "Claim waits until every batch that was not canceled has settled."
             : "Quit waits until every vault in this deposit can be quit. Quitting one would show which vault you picked.",
         );
       }
-      const open = legs.filter((leg) => kind === "quit" || (leg.claimTx === null && localClaims[positionKey(leg.deposit)] === undefined));
+      const open = legs.filter((leg) => {
+        if (kind === "quit") return true;
+        const claimed = leg.claimTx !== null || localClaims[positionKey(leg.deposit)] !== undefined;
+        return !claimed && leg.batch.state === "finalized";
+      });
       if (open.length === 0) return;
       const hash = kind === "claim"
         ? await claimTrackedAll(account, open.map((leg) => leg.deposit.ref))

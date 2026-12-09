@@ -74,9 +74,11 @@ test("a shared deposit lists only the vault that was picked", () => {
   assert.deepEqual(picksNeeded(rows, (txHash) => (txHash === "0xabc" ? "gauntlet" : null)), []);
 });
 
-test("claim and quit wait until every leg of a shared deposit can move", () => {
+test("claim skips canceled legs and waits while another batch is still settling", () => {
   assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }]), "go");
   assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }, { claimed: false, state: "pending" }]), "wait");
+  assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }, { claimed: false, state: "canceled" }]), "go");
+  assert.equal(groupStep("claim", [{ claimed: false, state: "finalized" }, { claimed: false, state: "canceled" }, { claimed: false, state: "pending" }]), "wait");
   assert.equal(groupStep("claim", [{ claimed: true, state: "finalized" }, { claimed: false, state: "finalized" }]), "go");
   assert.equal(groupStep("quit", [{ claimed: false, state: "canceled" }, { claimed: false, state: "pending" }]), "go");
   assert.equal(groupStep("quit", [{ claimed: false, state: "canceled" }, { claimed: false, state: "dispatched" }]), "wait");

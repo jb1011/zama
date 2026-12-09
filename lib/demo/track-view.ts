@@ -81,11 +81,12 @@ export function picksNeeded<T extends DepositRef>(
   return [...groups.values()].filter((group) => group.vaultIds.length > 1 && pickedVaultId(group.txHash) === null);
 }
 
-// Claiming or quitting one leg of a shared deposit shows which vault was picked.
+// A canceled batch is left out of the claim. Any other leg still has to settle first.
+// Quitting one leg of a shared deposit shows which vault was picked.
 export function groupStep(kind: "claim" | "quit", legs: readonly { claimed: boolean; state: string }[]): "go" | "wait" {
   if (legs.length < 2) return "go";
   if (kind === "claim") {
-    const open = legs.filter((leg) => !leg.claimed);
+    const open = legs.filter((leg) => !leg.claimed && leg.state !== "canceled");
     return open.every((leg) => leg.state === "finalized") ? "go" : "wait";
   }
   return legs.every((leg) => leg.state === "pending" || leg.state === "canceled") ? "go" : "wait";
