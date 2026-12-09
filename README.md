@@ -8,7 +8,7 @@ Not hosted yet.
 
 ## Video
 
-Not recorded yet.
+https://youtu.be/ir2puZ7wSyg
 
 ## Partner and adaptation
 
@@ -107,7 +107,16 @@ wintermute-usdc-select
   redeem  0xff1d6A1b42ABCf02c1f753398e4E85a025110c33
 ```
 
-The recorded run is not in the repo yet. `fixtures/run.json` is absent, and `/demo` says the run is not recorded yet. After that session, this section will list each transaction hash, who sent it, and the batch id. Until then the page must not show an invented hash.
+Recorded run in `fixtures/run.json` for wallet `0x19f8AC32E3D638Ea901a47924c9F13c3090Ccf1E`, vault `steakhouse-usdc-high-yield`, batch 2163.
+
+- Mint, you, [0xcef688d9](https://sepolia.etherscan.io/tx/0xcef688d912d63b335da16e9fc66425a20131c6ee821f7befd2250a46afcc2b7f)
+- Shield, you, [0xca564da6](https://sepolia.etherscan.io/tx/0xca564da67ab6cca2fa59da493303d3ba350a48d587b76599ffad34b0489d56ae) after approval [0x6db1bdc6](https://sepolia.etherscan.io/tx/0x6db1bdc6b9acb0bcf6daa7de5ef2d7dd1ebd69bfa45f3325fa364cb8a2d39910)
+- Deposit, you, [0x4c37f2c7](https://sepolia.etherscan.io/tx/0x4c37f2c76287c3e5e8020b39bfafadb842aa50ff905dbb537fd12bdf07608d7d). One transaction joins all four vaults. Steakhouse joined batch 2163. The other three joined batch 2155.
+- Dispatch, a keeper, [0xf774a05d](https://sepolia.etherscan.io/tx/0xf774a05d6482c94f12bbe6b0780ac4aeb37ab3a56e2f030221db87f5971bf8ef)
+- Finalize, a keeper, [0xec54be17](https://sepolia.etherscan.io/tx/0xec54be1713793141d50ca5ee78c04d301b19042f1a93518b30097aaeb23ce417)
+- Claim, you, [0x70000636](https://sepolia.etherscan.io/tx/0x70000636c48df2679a20f81021dec6ae737c716a1e6776821e18ed129fe2a7cc)
+
+Open `/demo` to walk through these steps with no wallet. Each step links to its transaction.
 
 ## Reflection
 

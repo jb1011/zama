@@ -1,0 +1,91 @@
+{
+  "partner": "My privet yield",
+  "network": "sepolia",
+  "vaultId": "steakhouse-usdc-high-yield",
+  "steps": [
+    {
+      "id": "mint",
+      "kind": "mint",
+      "label": "Mint 1.00 mock USDC",
+      "actor": "user",
+      "txHash": "0xcef688d912d63b335da16e9fc66425a20131c6ee821f7befd2250a46afcc2b7f",
+      "chainId": 11155111,
+      "blockNumber": 12303110,
+      "batchId": null,
+      "vaultId": null,
+      "timestamp": "2026-12-09T15:44:24.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0xcef688d912d63b335da16e9fc66425a20131c6ee821f7befd2250a46afcc2b7f",
+      "publicInfo": "Wallet 0x19f8AC32E3D638Ea901a47924c9F13c3090Ccf1E minted 1.00 mock USDC. The amount is public."
+    },
+    {
+      "id": "shield",
+      "kind": "shield",
+      "label": "Shield mock USDC into cUSDC",
+      "actor": "user",
+      "txHash": "0xca564da67ab6cca2fa59da493303d3ba350a48d587b76599ffad34b0489d56ae",
+      "chainId": 11155111,
+      "blockNumber": 12303118,
+      "batchId": null,
+      "vaultId": null,
+      "timestamp": "2026-12-09T15:46:12.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0xca564da67ab6cca2fa59da493303d3ba350a48d587b76599ffad34b0489d56ae",
+      "publicInfo": "Wraps 1.00 mock USDC into cUSDC. The approval is 0x6db1bdc6b9acb0bcf6daa7de5ef2d7dd1ebd69bfa45f3325fa364cb8a2d39910."
+    },
+    {
+      "id": "deposit",
+      "kind": "deposit",
+      "label": "Deposit into Steakhouse batch 2163",
+      "actor": "user",
+      "txHash": "0x4c37f2c76287c3e5e8020b39bfafadb842aa50ff905dbb537fd12bdf07608d7d",
+      "chainId": 11155111,
+      "blockNumber": 12303157,
+      "batchId": 2163,
+      "vaultId": "steakhouse-usdc-high-yield",
+      "timestamp": "2026-12-09T15:54:36.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0x4c37f2c76287c3e5e8020b39bfafadb842aa50ff905dbb537fd12bdf07608d7d",
+      "publicInfo": "One transaction joins all four vaults. Steakhouse joined batch 2163. Bitwise, Gauntlet, and RockawayX joined batch 2155. The amount is encrypted."
+    },
+    {
+      "id": "dispatch",
+      "kind": "dispatch",
+      "label": "Dispatch batch 2163",
+      "actor": "keeper",
+      "txHash": "0xf774a05d6482c94f12bbe6b0780ac4aeb37ab3a56e2f030221db87f5971bf8ef",
+      "chainId": 11155111,
+      "blockNumber": 12303303,
+      "batchId": 2163,
+      "vaultId": "steakhouse-usdc-high-yield",
+      "timestamp": "2026-12-09T16:25:00.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0xf774a05d6482c94f12bbe6b0780ac4aeb37ab3a56e2f030221db87f5971bf8ef",
+      "publicInfo": "Keeper 0xa90b53dd02b09eb978764ac136a6c59326bf78b7 dispatched Steakhouse batch 2163."
+    },
+    {
+      "id": "finalize",
+      "kind": "finalize",
+      "label": "Finalize batch 2163",
+      "actor": "keeper",
+      "txHash": "0xec54be1713793141d50ca5ee78c04d301b19042f1a93518b30097aaeb23ce417",
+      "chainId": 11155111,
+      "blockNumber": 12303312,
+      "batchId": 2163,
+      "vaultId": "steakhouse-usdc-high-yield",
+      "timestamp": "2026-12-09T16:27:00.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0xec54be1713793141d50ca5ee78c04d301b19042f1a93518b30097aaeb23ce417",
+      "publicInfo": "Keeper 0x974b27af6914f9a5976c777d840ff5f406f3f828 finalized Steakhouse batch 2163."
+    },
+    {
+      "id": "claim",
+      "kind": "claim",
+      "label": "Claim batch 2163",
+      "actor": "user",
+      "txHash": "0x70000636c48df2679a20f81021dec6ae737c716a1e6776821e18ed129fe2a7cc",
+      "chainId": 11155111,
+      "blockNumber": 12303689,
+      "batchId": 2163,
+      "vaultId": "steakhouse-usdc-high-yield",
+      "timestamp": "2026-12-09T17:47:12.000Z",
+      "explorerUrl": "https://sepolia.etherscan.io/tx/0x70000636c48df2679a20f81021dec6ae737c716a1e6776821e18ed129fe2a7cc",
+      "publicInfo": "The wallet claimed Steakhouse batch 2163. The claimed amount stays encrypted."
+    }
+  ]
+}

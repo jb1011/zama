@@ -525,8 +525,72 @@ h2 {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 16px;
+}
+
+.actions button.ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.replay-controls {
+  margin-top: 24px;
+}
+
+.replay-count {
+  margin: 0 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.replay .sheet-head,
+.replay .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 200px;
+  align-items: center;
+  column-gap: 16px;
+  padding: 0 20px;
+}
+
+.replay .row-name,
+.replay .state,
+.replay .replay-when {
+  grid-area: auto;
+  justify-self: start;
+  text-align: left;
+}
+
+.replay .sheet-head span:nth-child(2),
+.replay .sheet-head span:nth-child(3) {
+  text-align: left;
+}
+
+.replay-when {
+  white-space: nowrap;
+}
+
+.replay-detail {
+  padding: 20px 20px 8px;
+}
+
+.replay-detail h2 {
+  margin-top: 0;
+}
+
+.replay-detail .plain {
+  margin-top: 12px;
+}
+
+.replay-detail .plain a {
+  color: var(--accent);
+}
+
+.replay-detail .note {
+  margin-top: 16px;
+  padding-top: 16px;
 }
 
 .field {
@@ -830,8 +894,22 @@ h2 {
     display: block;
   }
 
-  .list .sheet-head {
+  .list .sheet-head,
+  .replay .sheet-head {
     display: none;
+  }
+
+  .replay .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+    align-items: start;
+    min-height: 0;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .replay-when {
+    white-space: normal;
   }
 
   .list .row {

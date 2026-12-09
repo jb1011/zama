@@ -5,7 +5,7 @@ export function SiteHeader({
   current,
   trailing,
 }: {
-  current?: "vaults" | "positions";
+  current?: "vaults" | "positions" | "demo";
   trailing?: ReactNode;
 }) {
   return (
@@ -21,6 +21,9 @@ export function SiteHeader({
           </Link>
           <Link className={current === "positions" ? "nav-link current" : "nav-link"} href="/positions">
             My positions
+          </Link>
+          <Link className={current === "demo" ? "nav-link current" : "nav-link"} href="/demo">
+            Demo
           </Link>
           {trailing}
         </div>

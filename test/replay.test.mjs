@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { stateAt } from "../lib/demo/replay.ts";
+import { phaseNote, stateAt } from "../lib/demo/replay.ts";
 import { parseRun } from "../lib/fixture/schema.ts";
 
 const example = parseRun(JSON.parse(readFileSync(new URL("../fixtures/run.example.json", import.meta.url), "utf8")));
@@ -41,6 +41,15 @@ test("a settled run moves from the open batch to pending and then settled", () =
     run.steps.map((_, index) => stateAt(run, index)),
     ["idle", "shielding", "depositing", "pending", "settled", "settled", "settled"],
   );
+});
+
+test("each phase has a sentence for the replay", () => {
+  assert.equal(phaseNote("idle"), "Nothing is in a vault yet.");
+  assert.equal(phaseNote("shielding"), "The USDC is wrapped as cUSDC. The wrap amount is public.");
+  assert.equal(phaseNote("depositing"), "The deposit sits in the open batch. The amount is encrypted.");
+  assert.equal(phaseNote("pending"), "A keeper has dispatched the batch. It is waiting to settle.");
+  assert.equal(phaseNote("settled"), "The batch is settled.");
+  assert.equal(phaseNote("canceled"), "The batch timed out.");
 });
 
 test("a canceled batch returns to idle only when the user quits", () => {

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { Replay } from "../../components/Replay";
 import { SiteHeader } from "../../components/SiteHeader";
 import { parseRecordedRun } from "../../lib/fixture/schema";
 
@@ -8,12 +9,12 @@ export default function DemoPage() {
   if (!existsSync(recorded)) {
     return (
       <>
-        <SiteHeader />
+        <SiteHeader current="demo" />
         <main>
-        <p className="mark">Sepolia</p>
-        <h1>My privet yield</h1>
-        <p className="plain">The run is not recorded yet.</p>
-        <p className="note">The sample fixture is not a recorded run, so this page will not show it.</p>
+          <p className="mark">Sepolia</p>
+          <h1>Demo</h1>
+          <p className="plain">The run is not recorded yet.</p>
+          <p className="note">The sample fixture is not a recorded run, so this page will not show it.</p>
         </main>
       </>
     );
@@ -22,11 +23,12 @@ export default function DemoPage() {
   const run = parseRecordedRun(JSON.parse(readFileSync(recorded, "utf8")), "run.json");
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="demo" />
       <main>
-      <p className="mark">Sepolia</p>
-      <h1>My privet yield</h1>
-      <p className="plain">Recorded run for {run.vaultId}. Step by step replay comes later.</p>
+        <p className="mark">Sepolia</p>
+        <h1>Demo</h1>
+        <p className="sub">A replay of the recorded run for {run.vaultId}. No wallet is required.</p>
+        <Replay run={run} />
       </main>
     </>
   );

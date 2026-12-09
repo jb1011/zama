@@ -4,6 +4,23 @@ import type { Run, Step } from "../fixture/schema.ts";
 // Depositing means the deposit is in the open batch. Pending means a keeper has dispatched it and the protocol has not settled it yet.
 export type VaultPhase = "idle" | "shielding" | "depositing" | "pending" | "settled" | "canceled";
 
+export function phaseNote(phase: VaultPhase): string {
+  switch (phase) {
+    case "idle":
+      return "Nothing is in a vault yet.";
+    case "shielding":
+      return "The USDC is wrapped as cUSDC. The wrap amount is public.";
+    case "depositing":
+      return "The deposit sits in the open batch. The amount is encrypted.";
+    case "pending":
+      return "A keeper has dispatched the batch. It is waiting to settle.";
+    case "settled":
+      return "The batch is settled.";
+    case "canceled":
+      return "The batch timed out.";
+  }
+}
+
 // stepIndex is the last step included. Pass -1 for the moment before the first step.
 export function stateAt(run: Run, stepIndex: number): VaultPhase {
   if (!Number.isInteger(stepIndex) || stepIndex < -1 || stepIndex >= run.steps.length) {
