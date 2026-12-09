@@ -1,4 +1,4 @@
-# My privet yield
+# My private yield
 
 A fictional yield aggregator on Zama confidential vaults. The home page lists four Sepolia USDC vaults. A deposit calls all four in one transaction. Only the vault you picked receives the amount. The amount is encrypted. An observer cannot tell which vault you picked.
 
@@ -12,9 +12,9 @@ https://youtu.be/ir2puZ7wSyg
 
 ## Partner and adaptation
 
-My privet yield is a fictional yield aggregator. Its users would normally see vaults from several protocols. This build lists only Zama's public Sepolia USDC vaults, because that is the integration the session is about. A production aggregator would also list vaults from other protocols. Those rows are not here, so the demo never shows an invented yield.
+My private yield is a fictional yield aggregator. Its users would normally see vaults from several protocols. This build lists only Zama's public Sepolia USDC vaults, because that is the integration the session is about. A production aggregator would also list vaults from other protocols. Those rows are not here, so the demo never shows an invented yield.
 
-Sepolia pays no yield. The app shows no APR and no projected return. My privet yield has no deal with the firms named on the vaults.
+Sepolia pays no yield. The app shows no APR and no projected return. My private yield has no deal with the firms named on the vaults.
 
 The home page deposits into the first four vaults together. The vault you click is the one that receives the amount. The other three legs are zero. The browser remembers that choice, so My positions shows one card. The three Wintermute vaults stay in the catalog so an older position can still be read. They are not offered for a new deposit. `gauntlet-usdc-frontier-v2` is left out. It is a second batcher pair on the same vault as `gauntlet-usdc-frontier`.
 

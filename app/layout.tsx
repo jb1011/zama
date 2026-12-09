@@ -14,7 +14,7 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "My privet yield",
+  title: "My private yield",
   description: "Yield on USDC through Zama confidential vaults.",
 };
 

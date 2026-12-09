@@ -1,6 +1,16 @@
 import { z } from "zod";
 
-const kinds = ["mint", "shield", "deposit", "dispatch", "finalize", "claim", "decrypt", "cancel", "quit"] as const;
+const kinds = [
+  "mint",
+  "shield",
+  "deposit",
+  "dispatch",
+  "finalize",
+  "claim",
+  "decrypt",
+  "cancel",
+  "quit",
+] as const;
 const actors = ["user", "keeper", "protocol"] as const;
 
 // A decrypt step is a permit and a read. It has no chain transaction, so the hash may be empty.
@@ -10,7 +20,10 @@ function isHex(value: unknown): value is `0x${string}` {
   return typeof value === "string" && /^0x[0-9a-fA-F]+$/.test(value);
 }
 
-const txHashSchema = z.custom<`0x${string}`>(isHex, "Expected a transaction hash.");
+const txHashSchema = z.custom<`0x${string}`>(
+  isHex,
+  "Expected a transaction hash.",
+);
 
 export const stepSchema = z
   .object({
@@ -28,13 +41,19 @@ export const stepSchema = z
     publicInfo: z.string().optional(),
   })
   .superRefine((step, ctx) => {
-    if (step.kind !== "decrypt" && step.kind !== "cancel" && step.txHash === null) {
-      ctx.addIssue("A step needs a transaction hash unless its kind is decrypt or cancel.");
+    if (
+      step.kind !== "decrypt" &&
+      step.kind !== "cancel" &&
+      step.txHash === null
+    ) {
+      ctx.addIssue(
+        "A step needs a transaction hash unless its kind is decrypt or cancel.",
+      );
     }
   });
 
 export const runSchema = z.object({
-  partner: z.literal("My privet yield"),
+  partner: z.literal("My private yield"),
   network: z.literal("sepolia"),
   vaultId: z.string().min(1),
   steps: z.array(stepSchema).min(1),
@@ -53,7 +72,9 @@ export function parseRun(data: unknown): Run {
 export function parseRecordedRun(data: unknown, sourceName: string): Run {
   const base = sourceName.split("/").pop();
   if (base === EXAMPLE_FIXTURE_NAME) {
-    throw new Error("The example fixture is a sample. The demo does not load it.");
+    throw new Error(
+      "The example fixture is a sample. The demo does not load it.",
+    );
   }
   return parseRun(data);
 }

@@ -1,5 +1,5 @@
 export const positionNote =
-  "Only you can decrypt this position, after you sign a permit. My privet yield cannot decrypt it, and the vault owner cannot either.";
+  "Only you can decrypt this position, after you sign a permit. My private yield cannot decrypt it, and the vault owner cannot either.";
 
 // Two decimal places is enough to read a share balance. The rest stays in the integer.
 export function formatPosition(amount: bigint, decimals: number): string {
@@ -9,6 +9,10 @@ export function formatPosition(amount: bigint, decimals: number): string {
   const scale = BigInt(10) ** BigInt(decimals);
   const whole = amount / scale;
   const fraction = amount % scale;
-  const digits = fraction.toString().padStart(decimals, "0").slice(0, 2).padEnd(2, "0");
+  const digits = fraction
+    .toString()
+    .padStart(decimals, "0")
+    .slice(0, 2)
+    .padEnd(2, "0");
   return `${whole.toString()}.${digits}`;
 }

@@ -13,16 +13,27 @@ export function SiteHeader({
       <div className="nav-inner">
         <Link className="wordmark" href="/">
           <span className="mark-sq" aria-hidden="true" />
-          My privet yield
+          My private yield
         </Link>
         <div className="nav-links">
-          <Link className={current === "vaults" ? "nav-link current" : "nav-link"} href="/">
+          <Link
+            className={current === "vaults" ? "nav-link current" : "nav-link"}
+            href="/"
+          >
             Vaults
           </Link>
-          <Link className={current === "positions" ? "nav-link current" : "nav-link"} href="/positions">
+          <Link
+            className={
+              current === "positions" ? "nav-link current" : "nav-link"
+            }
+            href="/positions"
+          >
             My positions
           </Link>
-          <Link className={current === "demo" ? "nav-link current" : "nav-link"} href="/demo">
+          <Link
+            className={current === "demo" ? "nav-link current" : "nav-link"}
+            href="/demo"
+          >
             Demo
           </Link>
           {trailing}

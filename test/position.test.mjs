@@ -10,6 +10,6 @@ test("a share balance prints with two decimals", () => {
 
 test("the position card says only the holder can decrypt it", () => {
   assert.match(positionNote, /Only you can decrypt this position/);
-  assert.match(positionNote, /My privet yield cannot decrypt it/);
+  assert.match(positionNote, /My private yield cannot decrypt it/);
   assert.match(positionNote, /vault owner cannot/);
 });
