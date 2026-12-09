@@ -17,5 +17,3 @@ After a grouped deposit the chain emits a Joined event on all four batchers. The
 ## Where the time went
 
 Most of the time went into a deposit that actually landed on Sepolia, then into hiding which vault received it without dropping the other three legs. After that, claim, quit, and withdraw had to move every leg of that deposit together. Decrypting a position is one permit, kept for the session. The layout pass came once that flow worked.
-
-Still open: the hosted app.
