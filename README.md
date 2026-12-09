@@ -4,7 +4,7 @@ A fictional yield aggregator on Zama confidential vaults. The home page lists fo
 
 ## Hosted app
 
-Not hosted yet.
+https://zama-smoky.vercel.app/
 
 ## Video
 
