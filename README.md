@@ -96,20 +96,6 @@ steakhouse-usdc-high-yield
   deposit 0x5964855395836727Cf62E32d534B54Ccd855eB03
   redeem  0xd06F2a95A810F25745f9dCC1EBb8755877A81726
 
-wintermute-usdc-pendle-looping
-  vault   0x6A3CE25499643a5Fe2cF80FB6fBC508c27513436
-  deposit 0x741579B27A8bdD5A09Ed999697FE4D61dCA0A778
-  redeem  0x1E948730EB6fe0a29293EE687315ecD8634dA71a
-
-wintermute-usdc-prime
-  vault   0xA53C74D16B4c0cc5fA80CFA84E4134F2a897899c
-  deposit 0x2A4BfF538bD3389cABAf872A5290B5A9280A49A8
-  redeem  0xBb0F1060c371C8b90864354ABe4A91fc30aA70F1
-
-wintermute-usdc-select
-  vault   0xa20bC6F7463EAaf600a9E0720aA687a506024fba
-  deposit 0x672E08e823d230bC7345ddD646BB620273c44E17
-  redeem  0xff1d6A1b42ABCf02c1f753398e4E85a025110c33
 ```
 
 Recorded run in `fixtures/run.json` for wallet `0x19f8AC32E3D638Ea901a47924c9F13c3090Ccf1E`, vault `steakhouse-usdc-high-yield`, batch 2163.
